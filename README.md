@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aquarium Store — Frontend
 
-## Getting Started
+Customer-facing storefront and company-facing admin portal for **Aquarium Store**, a headless aquarium e-commerce platform. This is the Next.js frontend; it is served by the Spring Boot backend in the companion repo [`DACN`](https://github.com/thedan85/DACN).
 
-First, run the development server:
+University coursework project (đồ án chuyên ngành).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- **Next.js** (App Router) · **React 19** · **TypeScript**
+- **Ant Design** · **Zustand** · **Zod** (on the active development branches)
+- **Vitest** + Testing Library (unit) · **Playwright** (e2e)
+
+## Project layout
+
+```
+app/                App Router routes
+  (storefront)/     customer-facing pages
+  (auth)/           login / register
+  admin/            admin portal (company accounts only)
+src/features/       feature modules (auth, cart, orders, products)
+src/components/     shared UI (layout, auth, ...)
+src/lib/            API client, utilities
+src/stores/         shared client-side state
+docs/               design tokens, ADRs, verification notes
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+(The `src/` layout lands as the active development branches merge; `main` is the minimal Next.js skeleton.)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Getting started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env.local   # fill in NEXT_PUBLIC_API_BASE_URL etc.
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000). The backend must be running (default `http://localhost:8080`, see the DACN repo).
 
-To learn more about Next.js, take a look at the following resources:
+### Environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Public origin of the site |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend API base, e.g. `http://localhost:8080/api/v1` |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth Web client ID — must equal the backend `GOOGLE_CLIENT_ID`. Customers only. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run lint` | ESLint |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Active development branches add `typecheck`, `test` (Vitest), `check:css` and a `check` aggregate script.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+
+- The admin portal enforces nothing by itself — the backend enforces permissions (`product:*`, `variant:*`, ...); the UI only reflects them.
+- Dev/demo accounts (local only) are documented in the backend repo under `docs/seed-data.md`.
