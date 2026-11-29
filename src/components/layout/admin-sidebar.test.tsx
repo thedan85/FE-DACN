@@ -144,3 +144,8 @@ it("keeps the collapse control named when collapsed", () => {
 		screen.getByRole("button", { name: "Expand sidebar" }),
 	).toBeTruthy();
 });
+
+it("does not render an Analytics section", () => {
+	render(<AdminSidebar collapsed={false} onToggleCollapse={vi.fn()} />);
+	expect(screen.queryByText("Analytics")).toBeNull();
+});
