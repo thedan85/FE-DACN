@@ -1,0 +1,103 @@
+.root {
+	display: flex;
+	flex: 0 0 340px;
+	flex-direction: column;
+	gap: 20px;
+	inline-size: 340px;
+	padding: 24px;
+	background: var(--pd-white, #ffffff);
+	border: 1px solid var(--pd-border, #d8e0dc);
+	border-radius: 16px;
+}
+
+.score {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	inline-size: 100%;
+}
+
+.average {
+	margin: 0;
+	color: var(--pd-heading, #142d2d);
+	font-family: var(--pd-font-heading, Georgia, serif);
+	font-size: 48px;
+	line-height: 1.1;
+	font-weight: 900;
+	font-variation-settings:
+		"SOFT" 0,
+		"WONK" 1;
+}
+
+.total {
+	margin: 0;
+	color: var(--pd-body, #455e5e);
+	font-size: 13px;
+	line-height: 1.5;
+	text-align: center;
+}
+
+.bars {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.barRow {
+	display: grid;
+	grid-template-columns: 12px 10px minmax(0, 1fr) 20px;
+	align-items: center;
+	gap: 8px;
+}
+
+.barLabel {
+	color: var(--pd-body, #455e5e);
+	font-size: 12px;
+	line-height: 1.4;
+	font-weight: 600;
+}
+
+.barStar {
+	color: var(--pd-body, #455e5e);
+}
+
+.barTrack {
+	display: block;
+	block-size: 8px;
+	overflow: hidden;
+	background: var(--pd-bg, #f2f5f3);
+	border-radius: 4px;
+}
+
+.barFill {
+	display: block;
+	block-size: 100%;
+	background: var(--pd-gold, #e9c46a);
+	border-radius: 4px;
+}
+
+.barCount {
+	color: var(--pd-body, #455e5e);
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: end;
+}
+
+.scope {
+	margin: 0;
+	color: var(--pd-body, #455e5e);
+	font-size: 12px;
+	line-height: 1.5;
+	text-align: center;
+}
+
+@media (max-width: 991px) {
+	.root {
+		flex: 1 1 auto;
+		inline-size: 100%;
+	}
+}

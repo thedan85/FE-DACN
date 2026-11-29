@@ -1,0 +1,127 @@
+.root {
+	display: grid;
+	grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+	min-height: 100dvh;
+	background: var(--color-surface-white);
+}
+
+.formPanel {
+	position: relative;
+	display: flex;
+	min-height: 100dvh;
+	padding: 48px 40px;
+	overflow-y: auto;
+}
+
+.formContent {
+	width: 100%;
+	max-width: 360px;
+	margin: auto;
+}
+
+.backLink {
+	position: absolute;
+	top: 32px;
+	left: 40px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--color-text-body);
+	font-size: var(--font-size-small);
+	font-weight: 600;
+	transition: color 0.16s ease;
+}
+
+.backLink:hover {
+	color: var(--color-brand-deep-teal);
+}
+
+.imagePanel {
+	position: relative;
+	min-height: 100dvh;
+	overflow: hidden;
+}
+
+.image {
+	object-fit: cover;
+}
+
+.overlay {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		0deg,
+		rgba(9, 38, 35, 0.95) 0%,
+		rgba(9, 38, 35, 0.6) 50%,
+		rgba(9, 38, 35, 0.25) 100%
+	);
+}
+
+.imageContent {
+	position: absolute;
+	right: 48px;
+	bottom: 56px;
+	left: 48px;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.eyebrow {
+	margin: 0;
+	color: rgb(255 255 255 / 90%);
+	font-size: var(--font-size-eyebrow);
+	line-height: var(--line-height-eyebrow);
+	font-weight: 700;
+	letter-spacing: 3px;
+	text-transform: uppercase;
+}
+
+.headline {
+	margin: 0;
+	color: var(--color-text-white);
+	font-size: var(--font-size-section-heading);
+	line-height: var(--line-height-section-heading);
+	letter-spacing: var(--letter-spacing-section-heading);
+	font-weight: 800;
+	text-wrap: balance;
+}
+
+.description {
+	max-width: 42ch;
+	margin: 0;
+	color: rgb(255 255 255 / 85%);
+	font-size: var(--font-size-body-compact);
+	line-height: 1.6;
+	text-wrap: pretty;
+}
+
+@media (max-width: 1023px) {
+	.root {
+		grid-template-columns: 1fr;
+	}
+
+	.imagePanel {
+		display: none;
+	}
+
+	.formPanel {
+		padding: 48px 24px;
+	}
+
+	.backLink {
+		left: 24px;
+	}
+}
+
+@media (max-width: 480px) {
+	.formPanel {
+		padding: 32px 20px;
+	}
+
+	.backLink {
+		top: 24px;
+		left: 20px;
+	}
+}

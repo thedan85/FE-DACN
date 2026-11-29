@@ -1,0 +1,12 @@
+.pagination {
+	display: flex;
+	justify-content: center;
+	padding-top: var(--space-3);
+}
+
+.controls {
+	min-width: 0;
+	flex-wrap: wrap;
+	justify-content: center;
+	row-gap: 4px;
+}

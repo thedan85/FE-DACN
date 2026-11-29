@@ -1,0 +1,59 @@
+.toolbar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: end;
+	gap: 12px;
+	padding: 20px;
+	border-block-end: 1px solid var(--color-admin-panel-border);
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+
+.field label {
+	color: var(--color-admin-panel-text-strong);
+	font-size: var(--font-size-small);
+	font-weight: 600;
+}
+
+/* 38px is the design's control height. antd's affix wrapper computes 36 from
+   its own padding, so it is set explicitly here rather than left to the token. */
+.search:global(.ant-input-affix-wrapper) {
+	min-height: 38px;
+	border-radius: 6px;
+}
+
+.select {
+	width: 100%;
+	min-width: 0;
+	min-height: 38px;
+}
+
+.reset {
+	justify-self: end;
+}
+
+@media (min-width: 600px) {
+	.toolbar {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.searchForm,
+	.reset {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (min-width: 1024px) {
+	.toolbar {
+		grid-template-columns: minmax(145px, 2fr) repeat(3, minmax(110px, 1fr)) auto;
+	}
+
+	.searchForm,
+	.reset {
+		grid-column: auto;
+	}
+}

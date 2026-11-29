@@ -1,0 +1,189 @@
+.modal {
+	max-width: calc(100vw - 32px);
+}
+
+/* The panel is `.ant-modal-container` in antd v6; v5 called it `.ant-modal-content`,
+   which no longer exists. `.modal` sits on the `.ant-modal` wrapper, so naming
+   both classes on that element reaches 0-3-0 and outranks antd's nested
+   `:where(.css-hash).ant-modal .ant-modal-container` at 0-2-0. At equal weight
+   antd's runtime-injected rule wins, because it lands later in the document. */
+.modal:global(.ant-modal) :global(.ant-modal-container) {
+	overflow: hidden;
+	padding: 32px 24px 24px;
+	border: 1px solid var(--color-border-light, #e2e8f0);
+	border-radius: 24px;
+	background: var(--color-surface-white, #ffffff);
+	box-shadow: 0 24px 64px rgb(15 23 42 / 16%);
+}
+
+.modal :global(.ant-modal-body) {
+	padding: 0;
+}
+
+.content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.iconBadge {
+	display: grid;
+	width: 64px;
+	height: 64px;
+	flex: 0 0 auto;
+	place-items: center;
+	margin-bottom: 18px;
+	border-radius: 50%;
+}
+
+.icon {
+	font-size: 30px;
+}
+
+.content[data-variant="success"] .iconBadge {
+	color: #0e443e;
+	background: #e3f4ef;
+}
+
+.content[data-variant="error"] .iconBadge {
+	color: #c81e1e;
+	background: #fde8e8;
+}
+
+.content[data-variant="warning"] .iconBadge {
+	color: #475569;
+	background: #eef0fb;
+}
+
+.content[data-variant="info"] .iconBadge {
+	color: #115e59;
+	background: #e3f4ef;
+}
+
+.eyebrow {
+	margin: 0 0 8px;
+	color: var(--color-text-muted, #64748b);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	line-height: 1.5;
+	text-transform: uppercase;
+}
+
+.title {
+	margin: 0;
+	color: var(--color-text-heading, #0f172a);
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.description {
+	margin-top: 10px;
+	color: var(--color-text-muted, #64748b);
+	font-size: 14.5px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	display: flex;
+	width: 100%;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 24px;
+}
+
+.actions :global(.ant-btn) {
+	min-height: 46px;
+	height: auto;
+	padding: 10px 20px;
+	border-radius: 10px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.4;
+	white-space: normal;
+	box-shadow: none;
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease,
+		color 0.2s ease;
+}
+
+.primaryButton {
+	color: #ffffff !important;
+	border-color: #0e443e !important;
+	background: #0e443e !important;
+}
+
+.primaryButton:hover:not(:disabled) {
+	color: #ffffff !important;
+	border-color: #115e59 !important;
+	background: #115e59 !important;
+}
+
+.secondaryButton {
+	color: #0f172a !important;
+	border-color: #dbe3ea !important;
+	background: #dbe3ea !important;
+}
+
+.secondaryButton:hover:not(:disabled) {
+	color: #0f172a !important;
+	border-color: #cbd5e1 !important;
+	background: #cbd5e1 !important;
+}
+
+.dangerButton {
+	color: #ffffff !important;
+	border-color: #c81e1e !important;
+	background: #c81e1e !important;
+}
+
+.dangerButton:hover:not(:disabled) {
+	color: #ffffff !important;
+	border-color: #a51818 !important;
+	background: #a51818 !important;
+}
+
+.actions :global(.ant-btn:focus-visible) {
+	outline: 3px solid rgb(27 197 189 / 35%);
+	outline-offset: 3px;
+}
+
+.actions :global(.ant-btn:disabled) {
+	cursor: not-allowed;
+	opacity: 0.55;
+}
+
+@media (max-width: 480px) {
+	.modal:global(.ant-modal) :global(.ant-modal-container) {
+		padding: 28px 22px 24px;
+		border-radius: 24px;
+	}
+
+	.iconBadge {
+		width: 64px;
+		height: 64px;
+	}
+
+	.icon {
+		font-size: 32px;
+	}
+
+	.title {
+		font-size: 22px;
+	}
+
+	.actions {
+		margin-top: 24px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.actions :global(.ant-btn) {
+		transition: none;
+	}
+}

@@ -1,0 +1,78 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-inline-size: 0;
+}
+
+/* The main image box: `aspect-ratio` matches the reference (560 × 400),
+   `MediaPlaceholder` fills it (100% × 100%) when there is nothing to show. */
+.main {
+	position: relative;
+	aspect-ratio: 7 / 5;
+	overflow: hidden;
+	background: var(--pd-selected, #ebf6f4);
+	border: 1px solid var(--pd-border, #d8e0dc);
+	border-radius: 16px;
+}
+
+.image {
+	object-fit: cover;
+}
+
+.placeholder {
+	position: absolute;
+	inset: 0;
+}
+
+.thumbs {
+	display: flex;
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.thumbs > li {
+	flex: 1 1 0;
+	min-inline-size: 0;
+}
+
+.thumb {
+	position: relative;
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 1;
+	padding: 0;
+	overflow: hidden;
+	background: var(--pd-selected, #ebf6f4);
+	border: 1px solid var(--pd-border, #d8e0dc);
+	border-radius: 12px;
+	cursor: pointer;
+	transition: border-color 0.15s ease;
+}
+
+.thumb:hover {
+	border-color: var(--pd-teal, #2a9d8f);
+}
+
+.thumb:focus-visible {
+	outline: 2px solid var(--pd-teal, #2a9d8f);
+	outline-offset: 2px;
+}
+
+.thumbActive {
+	border: 2px solid var(--pd-teal, #2a9d8f);
+}
+
+.thumbPlaceholder {
+	min-block-size: 0;
+	padding: 0;
+	border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.thumb {
+		transition: none;
+	}
+}
