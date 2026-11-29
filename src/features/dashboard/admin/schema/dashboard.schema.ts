@@ -63,3 +63,33 @@ export const DashboardSummarySchema = z.object({
 
 export const DashboardSummaryResponseSchema =
 	createApiResponseSchema(DashboardSummarySchema);
+
+/** Precomputed Prophet forecast served by `admin/dashboard/forecast`. */
+export const RevenueForecastSchema = z.object({
+	generatedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+	model: z.string(),
+	trainingMonths: z.number().int().nonnegative(),
+	holdoutMonths: z.number().int().nonnegative(),
+	mae: z.number(),
+	mape: z.number().nullable(),
+	months: z.array(
+		z.object({
+			date: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+			predicted: z.number(),
+			lower: z.number(),
+			upper: z.number(),
+		}),
+	),
+	annual: z.array(
+		z.object({
+			year: z.number().int(),
+			months: z.number().int(),
+			predicted: z.number(),
+			lower: z.number(),
+			upper: z.number(),
+		}),
+	),
+});
+
+export const RevenueForecastResponseSchema =
+	createApiResponseSchema(RevenueForecastSchema);

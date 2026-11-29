@@ -5,8 +5,11 @@ import { createApiResponseSchema, createPageResponseSchema } from "@/lib/api/sch
 import { OrderSchema } from "@/features/orders/schema/order.schema";
 import type { OrderPage } from "@/features/orders/types";
 
-import { DashboardSummaryResponseSchema } from "../schema/dashboard.schema";
-import type { DashboardSummary } from "../types";
+import {
+	DashboardSummaryResponseSchema,
+	RevenueForecastResponseSchema,
+} from "../schema/dashboard.schema";
+import type { DashboardSummary, RevenueForecast } from "../types";
 
 /**
  * Admin dashboard reads.
@@ -42,6 +45,18 @@ export async function getDashboardSummary(
 		DashboardSummaryResponseSchema,
 		payload,
 		"The dashboard summary response",
+	).data;
+}
+
+export async function getRevenueForecast(): Promise<RevenueForecast> {
+	const payload = await apiFetch<unknown>("admin/dashboard/forecast", {
+		headers: getAuthHeaders(),
+	});
+
+	return parseOrThrow(
+		RevenueForecastResponseSchema,
+		payload,
+		"The revenue forecast response",
 	).data;
 }
 
