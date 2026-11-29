@@ -126,7 +126,7 @@ export function RevenueForecastPanel({ forecast }: RevenueForecastPanelProps) {
 
 	const labelIndexes = useMemo(() => {
 		if (months.length <= 4) {
-			return months.map((_, index) => index);
+			return Array.from({ length: months.length }, (_, index) => index);
 		}
 
 		return [
