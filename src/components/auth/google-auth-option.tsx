@@ -16,6 +16,7 @@ type GoogleAccountsId = {
 	initialize: (config: {
 		client_id: string;
 		callback: (response: GoogleCredentialResponse) => void;
+		ux_mode?: "popup" | "redirect";
 	}) => void;
 	renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
 	prompt: () => void;
@@ -88,6 +89,7 @@ function GoogleAuthOptionInner({
 		window.google.accounts.id.initialize({
 			client_id: clientId!,
 			callback: handleCredential,
+			ux_mode: "popup",
 		});
 		window.google.accounts.id.renderButton(container, {
 			type: "standard",
