@@ -49,7 +49,7 @@ const forecastFixture = {
 					upper: 10526834.04,
 				}
 			: {
-					date: `2026-12-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+					date: `2027-01-${String(index).padStart(2, "0")}`,
 					predicted: 10000000,
 					lower: 9000000,
 					upper: 11000000,
