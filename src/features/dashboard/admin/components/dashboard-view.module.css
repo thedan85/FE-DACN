@@ -637,16 +637,9 @@
 	grid-column: 1 / -1;
 }
 
-.forecastMetrics {
-	margin: 2px 0 12px;
-	color: var(--color-admin-panel-text-muted);
-	font-size: 11px;
-	line-height: 16px;
-}
-
 .forecastBand {
 	fill: var(--color-admin-dashboard-chart-area);
-	opacity: 0.35;
+	opacity: 0.45;
 }
 
 .forecastLine {
@@ -657,18 +650,82 @@
 	stroke-width: 2;
 }
 
-.forecastCaption {
-	margin: 12px 0 0;
-	color: var(--color-admin-panel-text-muted);
-	font-size: 11px;
-	line-height: 16px;
+.forecastAnnual {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin-top: 14px;
 }
 
-.forecastEmpty {
-	margin: 24px 0;
+.forecastAnnualRow {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	color: var(--color-admin-panel-text-strong);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+.forecastYear {
 	color: var(--color-admin-panel-text-muted);
-	font-size: 12px;
-	text-align: center;
+	font-size: 11px;
+	font-weight: 500;
+}
+
+.forecastPoint {
+	fill: var(--color-admin-dashboard-chart-line);
+	stroke: var(--color-admin-panel-surface-subtle);
+	stroke-width: 1.5;
+	cursor: pointer;
+}
+
+.forecastPoint:focus-visible {
+	outline: none;
+	stroke-width: 3;
+}
+
+.forecastPointActive {
+	stroke-width: 3;
+}
+
+.forecastTooltip {
+	position: absolute;
+	z-index: 3;
+	display: flex;
+	min-width: 150px;
+	flex-direction: column;
+	gap: 2px;
+	padding: 6px 8px;
+	border: 1px solid var(--color-admin-panel-border);
+	border-radius: 6px;
+	background: var(--color-admin-panel-surface-subtle);
+	color: var(--color-admin-panel-text-strong);
+	font-size: 10px;
+	line-height: 1.4;
+	pointer-events: none;
+	transform: translate(-50%, -115%);
+}
+
+.forecastTable {
+	width: 100%;
+	margin-top: 14px;
+	border-collapse: collapse;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.forecastTable th,
+.forecastTable td {
+	padding: 3px 6px;
+	border-bottom: 1px solid var(--color-admin-panel-border);
+	text-align: right;
+}
+
+.forecastTable th:first-child {
+	color: var(--color-admin-panel-text-muted);
+	font-weight: 500;
+	text-align: left;
 }
 
 /* ---------- Responsive ---------- */
