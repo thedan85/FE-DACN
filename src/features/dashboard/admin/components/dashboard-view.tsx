@@ -13,11 +13,13 @@ import type { OrderPage } from "@/features/orders/types";
 import {
 	DASHBOARD_RANGES,
 	getDashboardSummary,
+	getRevenueForecast,
 	listRecentOrders,
 	parseDashboardRange,
 	type DashboardRange,
 } from "../api/dashboard.api";
-import type { DashboardSummary } from "../types";
+import type { DashboardSummary, RevenueForecast } from "../types";
+import { ForecastChart } from "./forecast-chart";
 import { LowStockAlerts } from "./low-stock-alerts";
 import { OrderStatusDonut } from "./order-status-donut";
 import { RecentOrders } from "./recent-orders";
@@ -33,6 +35,11 @@ type OrdersState =
 	| { status: "loading" }
 	| { status: "error"; message: string }
 	| { status: "ready"; orders: OrderPage };
+
+type ForecastState =
+	| { status: "loading" }
+	| { status: "error"; message: string }
+	| { status: "ready"; forecast: RevenueForecast };
 
 function errorMessage(error: unknown, fallback: string): string {
 	return error instanceof Error ? error.message : fallback;
@@ -84,6 +91,10 @@ export function DashboardView() {
 	});
 	const [reloadKey, setReloadKey] = useState(0);
 	const [ordersReloadKey, setOrdersReloadKey] = useState(0);
+	const [forecastReloadKey, setForecastReloadKey] = useState(0);
+	const [forecastState, setForecastState] = useState<ForecastState>({
+		status: "loading",
+	});
 
 	const requestKey = `${days}:${reloadKey}`;
 	const isFetching =
@@ -131,6 +142,27 @@ export function DashboardView() {
 			active = false;
 		};
 	}, [ordersReloadKey]);
+
+	useEffect(() => {
+		let active = true;
+
+		getRevenueForecast()
+			.then((forecast) => {
+				if (!active) return;
+				setForecastState({ status: "ready", forecast });
+			})
+			.catch((error: unknown) => {
+				if (!active) return;
+				setForecastState({
+					status: "error",
+					message: errorMessage(error, "The forecast could not be loaded."),
+				});
+			});
+
+		return () => {
+			active = false;
+		};
+	}, [forecastReloadKey]);
 
 	function changeRange(value: DashboardRange) {
 		const params = new URLSearchParams(searchParams.toString());
@@ -248,6 +280,26 @@ export function DashboardView() {
 						ICT
 					</p>
 				</>
+			)}
+
+			{forecastState.status === "loading" ? (
+				<div
+					className={`${styles.panel} ${styles.forecastPanel}`}
+					aria-busy="true"
+					aria-label="Loading revenue forecast"
+				>
+					<Skeleton active paragraph={{ rows: 5 }} />
+				</div>
+			) : forecastState.status === "error" ? (
+				<div className={`${styles.panel} ${styles.forecastPanel}`}>
+					<ErrorState
+						title="Revenue forecast could not be loaded"
+						description={`${forecastState.message}\nThe rest of the dashboard is unaffected.`}
+						onRetry={() => setForecastReloadKey((key) => key + 1)}
+					/>
+				</div>
+			) : (
+				<ForecastChart forecast={forecastState.forecast} />
 			)}
 		</section>
 	);
