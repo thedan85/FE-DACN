@@ -19,7 +19,7 @@ import {
 	type DashboardRange,
 } from "../api/dashboard.api";
 import type { DashboardSummary, RevenueForecast } from "../types";
-import { ForecastChart } from "./forecast-chart";
+import { RevenueForecastPanel } from "./revenue-forecast-panel";
 import { LowStockAlerts } from "./low-stock-alerts";
 import { OrderStatusDonut } from "./order-status-donut";
 import { RecentOrders } from "./recent-orders";
@@ -299,7 +299,7 @@ export function DashboardView() {
 					/>
 				</div>
 			) : (
-				<ForecastChart forecast={forecastState.forecast} />
+				<RevenueForecastPanel forecast={forecastState.forecast} />
 			)}
 		</section>
 	);
