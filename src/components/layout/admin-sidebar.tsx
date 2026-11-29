@@ -78,7 +78,6 @@ const navItems: NavItem[] = [
 		href: "/admin/reviews",
 		anyPermission: [REVIEW_PERMISSIONS.read],
 	},
-	{ label: "Analytics", icon: "/images/admin/nav/chart-no-axes-combined.svg" },
 	{
 		label: "Staff & Permissions",
 		icon: "/images/admin/nav/shield-check.svg",
