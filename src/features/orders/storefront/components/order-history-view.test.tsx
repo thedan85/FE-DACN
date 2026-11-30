@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/stores/auth-store";
+import { useNotificationStore } from "@/features/notifications/store";
 
 import { addToCart, createVnpayPaymentUrl } from "@/features/cart/api/cart.api";
 import { listOrders } from "../../api/orders.api";
@@ -53,6 +54,7 @@ async function flush() {
 }
 
 beforeEach(() => {
+	useNotificationStore.setState({ revision: 0 });
 	vi.useFakeTimers();
 	vi.mocked(listOrders).mockReset().mockResolvedValue(page());
 	useAuthStore.setState({ status: "authenticated", hydrate: async () => {} });
@@ -134,6 +136,20 @@ async function mount() {
 	render(<App><OrderHistoryView /></App>);
 	await flush();
 }
+
+it("refreshes order status after an inbox revision without a page reload", async () => {
+	await mount();
+	expect(screen.getAllByText("Processing")).toHaveLength(2);
+	vi.mocked(listOrders).mockResolvedValue({
+		...page(), content: [{ ...order, status: "COMPLETED" }],
+	});
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+	await flush();
+
+	expect(screen.getAllByText("Delivered")).toHaveLength(2);
+	expect(listOrders).toHaveBeenCalledTimes(2);
+});
 
 it("renders server totals and requests the next zero-based page", async () => {
 	await mount();

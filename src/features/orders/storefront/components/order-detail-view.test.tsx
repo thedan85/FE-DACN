@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { App } from "antd";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/stores/auth-store";
+import { useNotificationStore } from "@/features/notifications/store";
 
 import { OrderDetailView } from "./order-detail-view";
 
@@ -22,6 +23,7 @@ const order = {
 };
 
 beforeEach(() => {
+	useNotificationStore.setState({ revision: 0 });
 	useAuthStore.setState({ status: "authenticated", hydrate: async () => {} });
 	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
 	vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
@@ -58,6 +60,19 @@ it("shows the persisted deadline with totals, navigation, and Pay Now without li
 	expect(screen.getByText("Unpaid")).toBeTruthy();
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expect(String(fetch.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/orders/ORD_1");
+});
+
+it("refreshes shipment details after the inbox revision changes", async () => {
+	const fetch = mount({ status: "CONFIRMED" });
+	expect(await screen.findByText("Your order is being prepared")).toBeTruthy();
+	fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+		code: 200, message: "OK", data: { ...order, status: "COMPLETED" },
+	})));
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+
+	expect(await screen.findByText("Your order has been delivered")).toBeTruthy();
+	expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 it("shows the real Pay Now pause envelope without navigating or changing authoritative facts", async () => {

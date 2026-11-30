@@ -20,6 +20,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { useNotificationStore } from "@/features/notifications/store";
 import {
 	formatDate,
 	formatVndPrice,
@@ -385,6 +386,7 @@ function OrderSummary({ order }: { order: OrderView }) {
 
 export function OrderDetailView({ orderId }: { orderId: string }) {
 	const { status, hydrate } = useAuthStore();
+	const inboxRevision = useNotificationStore((state) => state.revision);
 	const [state, setState] = useState<DetailState>({ status: "loading" });
 	const [reloadKey, setReloadKey] = useState(0);
 
@@ -420,7 +422,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 		return () => {
 			active = false;
 		};
-	}, [status, orderId, reloadKey]);
+	}, [status, orderId, reloadKey, inboxRevision]);
 
 	function retry() {
 		setState({ status: "loading" });

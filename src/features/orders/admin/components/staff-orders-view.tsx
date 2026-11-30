@@ -33,6 +33,7 @@ import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { ApiError } from "@/lib/api/client";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/constants/labels";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { useNotificationStore } from "@/features/notifications/store";
 import {
 	formatDate,
 	formatVndPrice,
@@ -144,6 +145,7 @@ export function StaffOrdersView() {
 	// The hook form, because static `message.*` cannot see the app's theme.
 	const { message } = App.useApp();
 	const { can, permissions } = useOrderPermissions();
+	const inboxRevision = useNotificationStore((state) => state.revision);
 
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDING");
 	const [query, setQuery] = useState("");
@@ -182,6 +184,9 @@ export function StaffOrdersView() {
 					return;
 				}
 				setState({ status: "ready", page: data });
+				setDetailOrder((current) =>
+					current ? data.content.find((order) => order.orderId === current.orderId) ?? null : null,
+				);
 			})
 			.catch((caught: unknown) => {
 				if (!active) {
@@ -206,7 +211,7 @@ export function StaffOrdersView() {
 		return () => {
 			active = false;
 		};
-	}, [statusFilter, query, page, reloadKey]);
+	}, [statusFilter, query, page, reloadKey, inboxRevision]);
 
 	function changeStatusFilter(value: StatusFilter) {
 		setStatusFilter(value);

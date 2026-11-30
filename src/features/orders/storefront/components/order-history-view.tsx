@@ -19,6 +19,7 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { useNotificationStore } from "@/features/notifications/store";
 import { addToCart } from "@/features/cart/api/cart.api";
 import { VietQrPaymentModal } from "@/features/payments/storefront/components/vietqr-payment-modal";
 import {
@@ -132,6 +133,7 @@ function EmptyOrdersState() {
 
 export function OrderHistoryView() {
 	const { status, hydrate } = useAuthStore();
+	const inboxRevision = useNotificationStore((state) => state.revision);
 	const { message } = App.useApp();
 	const [state, setState] = useState<OrdersState>({ status: "loading" });
 	const [reloadKey, setReloadKey] = useState(0);
@@ -144,7 +146,7 @@ export function OrderHistoryView() {
 	const [buyingOrderId, setBuyingOrderId] = useState<string | null>(null);
 	const [qrOrderId, setQrOrderId] = useState<string | null>(null);
 	const queryTooLong = query.trim().length > MAX_ORDER_SEARCH_LENGTH;
-	const requestKey = JSON.stringify([status, page, statusFilter, createdAfter, debouncedQuery, reloadKey]);
+	const requestKey = JSON.stringify([status, page, statusFilter, createdAfter, debouncedQuery, reloadKey, inboxRevision]);
 	const isFetching = state.status === "loading" ||
 		(state.status === "ready" && state.requestKey !== requestKey);
 

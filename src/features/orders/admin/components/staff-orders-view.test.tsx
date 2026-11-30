@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/stores/auth-store";
+import { useNotificationStore } from "@/features/notifications/store";
 
 import { completeOrder, confirmStaffPayment, listStaffOrders, shipStaffOrder, updateStaffOrderStatus } from "../api/staff-orders.api";
 import { getGhnProvinces, getGhnWards } from "@/features/shipping/api/shipping.api";
@@ -111,6 +112,7 @@ function renderView() {
 }
 
 beforeEach(() => {
+	useNotificationStore.setState({ revision: 0 });
 	// jsdom has no pseudo-element styles; Ant Design reads them to measure scrollbars.
 	const getComputedStyle = window.getComputedStyle;
 	vi.stubGlobal("getComputedStyle", (element: Element) => getComputedStyle(element));
@@ -154,6 +156,31 @@ it("loads the PENDING queue by default", async () => {
 	expect(listStaffOrders).toHaveBeenCalledTimes(1);
 	expect(listStaffOrders).toHaveBeenCalledWith({ page: 0, size: 20, status: "PENDING" });
 	expect(screen.getByText("#ORD_QR")).toBeTruthy();
+});
+
+it("refreshes the active queue when the authoritative inbox revision changes", async () => {
+	renderView();
+	await flush();
+	expect(screen.getByText("#ORD_QR")).toBeTruthy();
+	vi.mocked(listStaffOrders).mockResolvedValue(page([]));
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+	await waitFor(() => expect(screen.queryByText("#ORD_QR")).toBeNull());
+
+	expect(listStaffOrders).toHaveBeenLastCalledWith({ page: 0, size: 20, status: "PENDING" });
+	expect(listStaffOrders).toHaveBeenCalledTimes(2);
+});
+
+it("closes stale order details when a realtime update removes the order from the queue", async () => {
+	renderView();
+	await flush();
+	fireEvent.click(screen.getByRole("button", { name: "View" }));
+	expect(await screen.findByText("Order #ORD_QR")).toBeTruthy();
+	vi.mocked(listStaffOrders).mockResolvedValue(page([]));
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+
+	await waitFor(() => expect(screen.queryByText("Order #ORD_QR")).toBeNull());
 });
 
 it("labels the columns for order IDs, creation dates, and row actions", async () => {
