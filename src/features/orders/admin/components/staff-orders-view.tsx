@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
 	CheckCircleOutlined,
@@ -157,13 +157,19 @@ export function StaffOrdersView() {
 	const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [state, setState] = useState<StaffOrdersState>({ status: "loading" });
+	const listKey = JSON.stringify([statusFilter, query, page]);
+	const lastListKey = useRef<string | null>(null);
 
 	useEffect(() => {
 		let active = true;
+		// A realtime refresh keeps the current table visible; only a filter,
+		// search or page change replaces it with the loading state.
+		const showLoading = lastListKey.current !== listKey;
+		lastListKey.current = listKey;
 		// Deferred so the effect body itself stays free of synchronous state
 		// writes; the fetch below already owns the `loading` flag.
 		queueMicrotask(() => {
-			if (active) {
+			if (active && showLoading) {
 				setState({ status: "loading" });
 			}
 		});
@@ -211,7 +217,7 @@ export function StaffOrdersView() {
 		return () => {
 			active = false;
 		};
-	}, [statusFilter, query, page, reloadKey, inboxRevision]);
+	}, [statusFilter, query, page, reloadKey, inboxRevision, listKey]);
 
 	function changeStatusFilter(value: StatusFilter) {
 		setStatusFilter(value);

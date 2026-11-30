@@ -171,6 +171,28 @@ it("refreshes the active queue when the authoritative inbox revision changes", a
 	expect(listStaffOrders).toHaveBeenCalledTimes(2);
 });
 
+it("keeps the table mounted while a realtime refresh is in flight", async () => {
+	renderView();
+	await flush();
+	expect(screen.getByText("#ORD_QR")).toBeTruthy();
+
+	let resolveRefresh: (value: OrderPage) => void = () => {};
+	vi.mocked(listStaffOrders).mockReturnValue(
+		new Promise<OrderPage>((resolve) => { resolveRefresh = resolve; }),
+	);
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+
+	expect(screen.getByText("#ORD_QR")).toBeTruthy();
+	expect(screen.queryByLabelText("Loading orders")).toBeNull();
+
+	await act(async () => {
+		resolveRefresh(page([]));
+		await Promise.resolve();
+	});
+	await waitFor(() => expect(screen.queryByText("#ORD_QR")).toBeNull());
+});
+
 it("closes stale order details when a realtime update removes the order from the queue", async () => {
 	renderView();
 	await flush();
