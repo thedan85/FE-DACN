@@ -1,0 +1,107 @@
+# Runs the whole Aquarium Store stack locally, with its own seeded database:
+#   * db     PostgreSQL 17 (fresh, local; Flyway creates the schema and seeds it)
+#   * redis  Redis 7 (local catalog cache, so it never mixes with shared data)
+#   * app    RabbitMQ + Spring Boot backend + Next.js frontend, one image
+#            built from ./Dockerfile
+#
+#   docker compose up --build        # build and start (Ctrl+C to stop)
+#   docker compose up --build -d     # same, in the background
+#   docker compose down              # stop; the database is kept
+#   docker compose down -v           # stop and wipe the database, so the next
+#                                    # `up` re-creates and re-seeds it
+#
+# URLs:  storefront http://localhost:3000
+#        API        http://localhost:8080/api/v1
+#        Swagger    http://localhost:8080/swagger-ui/index.html
+#        RabbitMQ   http://localhost:15672  (dacn / dacn-dev)
+#        Postgres   localhost:5433  db dacn, user postgres / postgres
+#
+# Seed data: on startup the backend runs Flyway against `db`. The versioned
+# migrations seed categories, products, RBAC, reviews; the `dev` profile
+# (SPRING_PROFILES_ACTIVE=dev in the backend .env) adds the demo accounts
+# (swagger.admin|employee|customer@example.com, password Swagger123!) and the
+# revenue history. See be-DACN/DACN/docs/seed-data.md.
+#
+# The backend repo is expected at ../../be-DACN/DACN. If it lives elsewhere,
+# set BACKEND_DIR, e.g. in PowerShell:  $env:BACKEND_DIR = "D:/path/to/DACN"
+#
+# NEXT_PUBLIC_* values are compiled into the frontend bundle. The defaults are
+# the build args in ./Dockerfile; export a variable of the same name before
+# `docker compose up --build` to override one.
+
+name: aquarium-store
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dacn
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432" # 5433 on the host, so a local Postgres on 5432 does not clash
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dacn"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      additional_contexts:
+        backend: ${BACKEND_DIR:-../../be-DACN/DACN}
+      args:
+        # No value: passed only when set in the shell, else the Dockerfile default.
+        - NEXT_PUBLIC_SITE_URL
+        - NEXT_PUBLIC_API_BASE_URL
+        - NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        - NEXT_PUBLIC_SUPABASE_URL
+        - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    image: aquarium-store:local
+    # Fixed hostname keeps the RabbitMQ node name, and so its data dir, stable.
+    hostname: aquarium-store
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # The backend loads its .env as Java system properties, which beat these
+    # variables wherever application.yml writes ${SPRING_DATASOURCE_URL} etc.
+    # These names are the canonical Spring keys, though (spring.datasource.url,
+    # spring.data.redis.host, ...), and as environment variables they override
+    # the YAML values outright, so the .env cannot point the app back at the
+    # shared Supabase database or the remote Redis.
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/dacn
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_USERNAME: ""
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+    ports:
+      - "3000:3000"   # Next.js storefront
+      - "8080:8080"   # Spring Boot API
+      - "15672:15672" # RabbitMQ management UI
+    volumes:
+      # Live backend config (Cloudinary, JWT, VNPAY, mail, Google): edits to the
+      # backend .env apply on restart, no rebuild.
+      - ${BACKEND_DIR:-../../be-DACN/DACN}/.env:/app/backend/.env:ro
+      - rabbitmq-data:/var/lib/rabbitmq
+
+volumes:
+  db-data:
+  rabbitmq-data:

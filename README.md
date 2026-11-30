@@ -31,25 +31,16 @@ Configuration is read from `.env.local` (never committed). Key variables:
 | `NEXT_PUBLIC_API_BASE_URL` | yes | Backend base URL, e.g. `http://localhost:8080/api/v1` |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | yes | Google OAuth Web client ID. Must equal the backend `GOOGLE_CLIENT_ID` (Google sign-in is for customers only) |
 
-## Run the whole stack in one Docker image
+## Run the whole stack with Docker
 
-The `Dockerfile` in this repo builds a single image containing RabbitMQ, the Spring Boot backend, and this frontend. Run the commands below from the **workspace folder that contains both `DACN/` and `fe-dacn/`**:
+`docker-compose.yml` runs everything locally with one command: a fresh PostgreSQL database, a local Redis, and the single image built from the `Dockerfile` (RabbitMQ, the Spring Boot backend, and this frontend). The backend repo is expected at `../../be-DACN/DACN`; if yours lives elsewhere, set `BACKEND_DIR` (PowerShell: `$env:BACKEND_DIR = "D:/path/to/DACN"`).
+
+From this folder:
 
 ```bash
-# 1. Keep the build-context ignore file at the workspace root.
-cp fe-dacn/.dockerignore .dockerignore
-
-# 2. Build the single image.
-docker build -f fe-dacn/Dockerfile -t aquarium-store .
-
-# 3. Run everything in one container.
-#    Ports: 3000 frontend, 8080 backend, 15672 RabbitMQ UI, 5672 AMQP.
-docker run --rm --name aquarium-store \
-  -p 3000:3000 \
-  -p 8080:8080 \
-  -p 15672:15672 \
-  -p 5672:5672 \
-  aquarium-store
+docker compose up --build      # add -d to run in the background
+docker compose down            # stop; the database is kept
+docker compose down -v         # stop and wipe the database (re-seeded on the next up)
 ```
 
 Then open:
@@ -58,14 +49,20 @@ Then open:
 - Backend health: <http://localhost:8080/actuator/health>
 - Swagger UI: <http://localhost:8080/swagger-ui/index.html>
 - RabbitMQ management: <http://localhost:15672> (`dacn` / `dacn-dev`)
+- PostgreSQL: `localhost:5433`, database `dacn`, `postgres` / `postgres`
 
-Stop with `docker stop aquarium-store` (use `docker rm -f aquarium-store` if you did not pass `--rm`).
+Seed data: on startup the backend's Flyway migrations create the schema and seed the catalog, RBAC and reviews. With `SPRING_PROFILES_ACTIVE=dev` in the backend `.env` they also add the demo accounts (`swagger.admin@example.com`, `swagger.employee@example.com`, `swagger.customer@example.com`, password `Swagger123!`) and revenue history; see `docs/seed-data.md` in the backend repo.
 
 Notes:
 
-- The build needs `DACN/.env` in the sibling repo for backend configuration (database, Redis, Cloudinary, payments, etc.). It is gitignored and baked into the image at build time; to override it at runtime, mount a replacement at `/app/backend/.env`.
-- `NEXT_PUBLIC_*` values are compiled into the frontend bundle. Override them with `--build-arg NEXT_PUBLIC_API_BASE_URL=...` (and the other public variables) if the public URLs differ from the defaults in the Dockerfile.
-- PostgreSQL and Redis remain external services; their connection settings come from `DACN/.env`.
+- The build needs the backend's `.env` (Cloudinary, JWT, payments, mail, Google). It is gitignored, baked into the image, and also mounted at `/app/backend/.env`, so edits apply on restart. Compose overrides its database and Redis settings with the local services, so the shared Supabase database is not touched.
+- `NEXT_PUBLIC_*` values are compiled into the frontend bundle. Export a variable of the same name before `docker compose up --build` to override a default from the Dockerfile.
+- Without Compose, build and run the image directly; PostgreSQL and Redis then come from the backend `.env`:
+
+  ```bash
+  docker buildx build --build-context backend=../../be-DACN/DACN -t aquarium-store --load .
+  docker run --rm -p 3000:3000 -p 8080:8080 -p 15672:15672 aquarium-store
+  ```
 
 ## Scripts
 

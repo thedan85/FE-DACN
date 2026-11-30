@@ -5,27 +5,28 @@
 #   * Spring Boot backend (Java 21)
 #   * Next.js frontend (Node 22, standalone server)
 #
-# Build from the workspace folder that contains both DACN/ and fe-dacn/:
-#   docker build -f fe-dacn/Dockerfile -t aquarium-store .
+# The build context is this frontend repo; the backend repo (DACN) is passed
+# as the named build context `backend`, so the two repos can live anywhere.
 #
-# Run:
+# Easiest: from this folder run `docker compose up --build` (see
+# docker-compose.yml, which sets the backend path).
+#
+# Manual build and run, from this folder:
+#   docker buildx build --build-context backend=../../be-DACN/DACN -t aquarium-store --load .
 #   docker run --rm -p 3000:3000 -p 8080:8080 -p 15672:15672 aquarium-store
-#
-# Keep a copy of fe-dacn/.dockerignore at the workspace root before building
-# so node_modules/.next/target are not sent in the build context.
 #
 # Notes:
 #   * PostgreSQL and Redis are external services; their connection settings
-#     come from DACN/.env (baked in as the default, mount a replacement at
-#     /app/backend/.env to override).
+#     come from the backend's .env (baked in as the default, mount a
+#     replacement at /app/backend/.env to override).
 #   * NEXT_PUBLIC_* values are compiled into the frontend bundle, so change
 #     the build args below (or pass --build-arg) if the public URLs differ.
 
 ############################  Backend build  ############################
 FROM maven:3.9-eclipse-temurin-21 AS backend-build
 WORKDIR /build/DACN
-COPY DACN/pom.xml ./
-COPY DACN/src ./src
+COPY --from=backend pom.xml ./
+COPY --from=backend src ./src
 RUN mvn -B -ntp -DskipTests package
 
 ############################  Frontend build  ############################
@@ -33,10 +34,10 @@ FROM node:22-bookworm-slim AS frontend-build
 WORKDIR /build/fe-dacn
 ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY fe-dacn/package.json fe-dacn/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY fe-dacn/ ./
+COPY . ./
 
 # Public values baked into the browser bundle (same defaults as fe-dacn/.env.local).
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
@@ -73,7 +74,7 @@ ENV PATH="$JAVA_HOME/bin:$PATH"
 RUN mkdir -p /app/backend
 COPY --from=backend-build /build/DACN/target/dacn-0.0.1-SNAPSHOT.jar /app/backend/app.jar
 # dotenv-java reads .env from the process working directory.
-COPY DACN/.env /app/backend/.env
+COPY --from=backend .env /app/backend/.env
 
 # ---- Frontend (Next.js standalone) ----
 RUN mkdir -p /app/frontend

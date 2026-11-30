@@ -8,7 +8,8 @@
 **/test-results
 **/playwright-report
 **/*.log
-fe-dacn/.env.local
-fe-dacn/.env
-fe-dacn/.scratch
-DACN/ml/revenue-forecast/.venv
+.env.local
+.env
+.scratch
+graphify-out
+docker-compose.yml
