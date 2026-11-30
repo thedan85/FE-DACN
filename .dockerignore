@@ -1,0 +1,14 @@
+**/.git
+**/.gitignore
+**/.superpowers
+**/.vscode
+**/.next
+**/node_modules
+**/target
+**/test-results
+**/playwright-report
+**/*.log
+fe-dacn/.env.local
+fe-dacn/.env
+fe-dacn/.scratch
+DACN/ml/revenue-forecast/.venv
