@@ -21,6 +21,8 @@ import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
 import { useNotificationStore } from "@/features/notifications/store";
+import type { Review } from "@/features/products/types";
+import { listOrderReviews } from "@/features/reviews/storefront/api/reviews.api";
 import {
 	formatDate,
 	formatVndPrice,
@@ -39,6 +41,7 @@ import {
 	paymentMethodLabel,
 } from "../model/order-display";
 import { PayNowButton } from "./pay-now-button";
+import { OrderItemReview } from "./order-item-review";
 import styles from "./order-detail-view.module.css";
 
 const TIMELINE_STEPS = [
@@ -244,6 +247,25 @@ function DeliveryTimeline({ order }: { order: OrderView }) {
 }
 
 function OrderItems({ order }: { order: OrderView }) {
+	const completed = order.status === "COMPLETED";
+	const [reviews, setReviews] = useState<Review[] | null>(null);
+	const [reviewError, setReviewError] = useState<string | null>(null);
+	const [retryKey, setRetryKey] = useState(0);
+
+	useEffect(() => {
+		if (!completed) return;
+		let active = true;
+		listOrderReviews(order.orderId)
+			.then((reviews) => { if (active) setReviews(reviews); })
+			.catch((error: unknown) => { if (active) setReviewError(getAuthErrorMessage(error)); });
+		return () => { active = false; };
+	}, [order.orderId, completed, retryKey]);
+
+	function retryReviews() {
+		setReviewError(null);
+		setRetryKey((key) => key + 1);
+	}
+
 	return (
 		<section className={styles.section}>
 			<div className={styles.sectionHeading}>
@@ -253,6 +275,10 @@ function OrderItems({ order }: { order: OrderView }) {
 				</p>
 			</div>
 
+			{completed && reviewError && (
+				<ErrorState title="Could not load your reviews" description={reviewError} onRetry={retryReviews} />
+			)}
+			{completed && !reviews && !reviewError && <p role="status">Loading your reviews…</p>}
 			<ul className={styles.itemsList}>
 				{order.items.map((item, index) => (
 					<li key={`${item.variantId}-${index}`} className={styles.item}>
@@ -283,6 +309,14 @@ function OrderItems({ order }: { order: OrderView }) {
 							<p className={styles.itemUnit}>
 								Unit price: {formatVndPrice(item.unitPrice)}
 							</p>
+							{completed && reviews && (
+								<OrderItemReview
+									variantId={item.variantId}
+									name={item.productName ?? item.sku}
+									review={reviews.find((review) => review.variantId === item.variantId)}
+									onSubmitted={(review) => setReviews((current) => [...(current ?? []), review])}
+								/>
+							)}
 						</div>
 
 						<div className={styles.lineTotal}>
@@ -536,7 +570,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 					</section>
 
 					<div className={styles.divider} />
-					<OrderItems order={order} />
+					<OrderItems key={order.orderId} order={order} />
 
 					<div className={styles.divider} />
 					<DeliveryAndPayment order={order} />

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "antd";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -30,6 +30,11 @@ beforeEach(() => {
 		matches: false, addListener() {}, removeListener() {},
 		addEventListener() {}, removeEventListener() {},
 	}));
+	vi.stubGlobal("ResizeObserver", class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	});
 });
 
 afterEach(() => {
@@ -38,10 +43,22 @@ afterEach(() => {
 	vi.unstubAllEnvs();
 });
 
-function mount(facts = {}) {
-	const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-		code: 200, message: "OK", data: { ...order, ...facts },
-	})));
+const review = {
+	reviewId: "REV_1", variantId: "VAR_1", customerName: "Jane",
+	verifiedPurchase: true, rating: 4, comment: "Healthy fish, packed well.",
+	createdAt: "2026-11-30T10:00:00Z", updatedAt: "2026-11-30T10:00:00Z",
+};
+
+function response(data: unknown, status = 200, message = "OK") {
+	return new Response(JSON.stringify({ code: status, message, data }), { status });
+}
+
+function mount(facts = {}, reviews: unknown[] = []) {
+	const fetch = vi.fn().mockImplementation((url) => Promise.resolve(response(
+		String(url).includes("/reviews")
+			? { content: reviews, page: 0, size: 100, totalElements: reviews.length, totalPages: 1 }
+			: { ...order, ...facts },
+	)));
 	vi.stubGlobal("fetch", fetch);
 	render(<App><OrderDetailView orderId="ORD_1" /></App>);
 	return fetch;
@@ -72,7 +89,8 @@ it("refreshes shipment details after the inbox revision changes", async () => {
 	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
 
 	expect(await screen.findByText("Your order has been delivered")).toBeTruthy();
-	expect(fetch).toHaveBeenCalledTimes(2);
+	await screen.findByRole("button", { name: "Write review for Guppy" });
+	expect(fetch).toHaveBeenCalledTimes(3);
 });
 
 it("shows the real Pay Now pause envelope without navigating or changing authoritative facts", async () => {
@@ -116,4 +134,107 @@ it.each([
 	mount(facts);
 	await screen.findByText("Guppy");
 	expect(screen.queryByText(/Payment deadline:|Cancellation reason:/)).toBeNull();
+});
+
+async function fillReview() {
+	const group = screen.getByRole("radiogroup", { name: "Rating" });
+	fireEvent.click(within(group).getAllByRole("radio")[3]);
+	fireEvent.change(screen.getByRole("textbox", { name: "Comment" }), {
+		target: { value: "  Healthy fish, packed well.  " },
+	});
+}
+
+it.each(["PENDING", "CONFIRMED", "SHIPPING", "CANCELLED"])("does not offer reviews or fetch them for %s orders", async (status) => {
+	const fetch = mount({ status });
+	await screen.findByText("Guppy");
+	expect(screen.queryByRole("button", { name: /Write review/ })).toBeNull();
+	expect(fetch.mock.calls.some(([url]) => String(url).includes("/reviews"))).toBe(false);
+});
+
+it("submits a completed item's rating and trimmed comment, then shows the saved review", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fireEvent.click(await screen.findByRole("button", { name: "Write review for Guppy" }));
+	await fillReview();
+	fetch.mockResolvedValueOnce(response(review));
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+
+	expect(await screen.findByText("Healthy fish, packed well.")).toBeTruthy();
+	expect(screen.getByLabelText("Your rating: 4 out of 5")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: /Write review/ })).toBeNull();
+	const [url, init] = fetch.mock.calls.find(([, init]) => init.method === "POST")!;
+	expect(String(url)).toBe("http://localhost:8080/api/v1/variants/VAR_1/reviews");
+	expect(JSON.parse(init.body)).toEqual({ rating: 4, comment: "Healthy fish, packed well." });
+});
+
+it("requires a rating and a nonblank comment without sending a review", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fireEvent.click(await screen.findByRole("button", { name: /Write review/ }));
+	fireEvent.change(screen.getByRole("textbox", { name: "Comment" }), { target: { value: "   " } });
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+	expect(await screen.findByText("Choose a rating from 1 to 5.")).toBeTruthy();
+	expect(await screen.findByText("Write a comment.")).toBeTruthy();
+	expect(fetch.mock.calls.some(([, init]) => init.method === "POST")).toBe(false);
+});
+
+it("shows existing reviews instead of offering duplicate submissions", async () => {
+	mount({ status: "COMPLETED" }, [review]);
+	expect(await screen.findByText(review.comment)).toBeTruthy();
+	expect(screen.getByLabelText("Your rating: 4 out of 5")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: /Write review/ })).toBeNull();
+});
+
+it("keeps the draft after a server failure so the customer can retry", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fireEvent.click(await screen.findByRole("button", { name: /Write review/ }));
+	await fillReview();
+	fetch.mockResolvedValueOnce(response(null, 503, "Reviews temporarily unavailable"));
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+	expect(await screen.findByText("Reviews temporarily unavailable")).toBeTruthy();
+	expect((screen.getByRole("textbox", { name: "Comment" }) as HTMLTextAreaElement).value).toContain(review.comment);
+	fetch.mockResolvedValueOnce(response(review));
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+	expect(await screen.findByText(review.comment)).toBeTruthy();
+});
+
+it("explains a duplicate review from another purchase without claiming success", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fireEvent.click(await screen.findByRole("button", { name: /Write review/ }));
+	await fillReview();
+	fetch.mockResolvedValueOnce(response(null, 409, "review already exists for variant: VAR_1"));
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+	expect(await screen.findByText("You have already reviewed this item. Only one review per variant is allowed.")).toBeTruthy();
+	expect(screen.queryByLabelText("Your rating: 4 out of 5")).toBeNull();
+	expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("offers a retry when saved reviews cannot load and does not offer an unchecked submission", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fetch.mockResolvedValueOnce(response(null, 503, "Reviews temporarily unavailable"));
+	expect(await screen.findByText("Could not load your reviews")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: /Write review/ })).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+	expect(await screen.findByRole("button", { name: /Write review/ })).toBeTruthy();
+	await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+});
+
+it("blocks repeat submissions while saving the review", async () => {
+	const fetch = mount({ status: "COMPLETED" });
+	fireEvent.click(await screen.findByRole("button", { name: /Write review/ }));
+	await fillReview();
+	let resolve!: (response: Response) => void;
+	fetch.mockReturnValueOnce(new Promise<Response>((done) => { resolve = done; }));
+	fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+	await waitFor(() => expect(fetch.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(1));
+	fireEvent.click(screen.getByRole("button", { name: /Submit review/ }));
+	expect((screen.getByRole("textbox", { name: "Comment" }) as HTMLTextAreaElement).disabled).toBe(true);
+	await act(async () => resolve(response(review)));
+	expect(await screen.findByText(review.comment)).toBeTruthy();
+	expect(fetch.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(1);
+});
+
+it("renders review comments as text rather than executable markup", async () => {
+	const comment = '<img src=x onerror="alert(1)">';
+	mount({ status: "COMPLETED" }, [{ ...review, comment }]);
+	const text = await screen.findByText(comment);
+	expect(text.querySelector("img")).toBeNull();
 });
