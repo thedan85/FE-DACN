@@ -16,6 +16,7 @@ export type NotificationInboxProps = {
 };
 
 const PAGE_SIZE = 20;
+const BULK_READ_KEY = "read-all";
 
 function formatTime(iso: string): string {
 	const date = new Date(iso);
@@ -54,6 +55,7 @@ export function NotificationInbox({ mode }: NotificationInboxProps) {
 	const loadList = useNotificationStore((state) => state.loadList);
 	const setFilter = useNotificationStore((state) => state.setFilter);
 	const markRead = useNotificationStore((state) => state.markRead);
+	const markAllRead = useNotificationStore((state) => state.markAllRead);
 	const deleteNotification = useNotificationStore((state) => state.deleteNotification);
 
 	const accountKey = status === "authenticated" && user ? user.userId : null;
@@ -113,6 +115,14 @@ export function NotificationInbox({ mode }: NotificationInboxProps) {
 
 	function retryList(): void {
 		void loadList({ page, size, filter });
+	}
+
+	function bulkMarkAllRead(): Promise<void> {
+		return runAction(BULK_READ_KEY, async () => {
+			await markAllRead();
+			// Drop now-READ rows from an active UNREAD filter.
+			void loadList({ page, size, filter });
+		}, "Could not mark all notifications as read.");
 	}
 
 	function deleteRow(item: NotificationView): void {
@@ -301,7 +311,20 @@ export function NotificationInbox({ mode }: NotificationInboxProps) {
 								<Radio.Button value="UNREAD">Unread</Radio.Button>
 							</Radio.Group>
 							<span className={styles.count}>{unreadCount} unread</span>
+							<Button
+								size="small"
+								disabled={unreadCount === 0}
+								onClick={() => { void bulkMarkAllRead(); }}
+							>
+								Mark all as read
+							</Button>
 						</div>
+						{rowErrors[BULK_READ_KEY] ? (
+							<InlineError
+								title={rowErrors[BULK_READ_KEY]}
+								onRetry={() => { void bulkMarkAllRead(); }}
+							/>
+						) : null}
 						{note ? <Alert type="info" title={note} className={styles.note} /> : null}
 					</>
 				) : null}

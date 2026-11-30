@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "antd";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
@@ -12,6 +12,7 @@ type StoreState = {
 	readiness: { admission: string; acknowledged: boolean; status: string };
 	loadPreview: () => Promise<void>;
 	markRead: (id: string) => Promise<void>;
+	markAllRead: () => Promise<void>;
 };
 
 const harness = vi.hoisted(() => ({ state: undefined as unknown as StoreState }));
@@ -34,6 +35,7 @@ function entry(orderId: string | null, message = "Order confirmed"): Notificatio
 
 let loadPreview: Mock<() => Promise<void>>;
 let markRead: Mock<(id: string) => Promise<void>>;
+let markAllRead: Mock<() => Promise<void>>;
 
 beforeEach(() => {
 	vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
@@ -42,9 +44,10 @@ beforeEach(() => {
 	}));
 	loadPreview = vi.fn<() => Promise<void>>(async () => {});
 	markRead = vi.fn<(id: string) => Promise<void>>(async () => {});
+	markAllRead = vi.fn<() => Promise<void>>(async () => {});
 	harness.state = {
 		preview: [], unreadCount: 0, previewLoading: false, previewError: null,
-		readiness: live, loadPreview, markRead,
+		readiness: live, loadPreview, markRead, markAllRead,
 	};
 });
 
@@ -173,10 +176,11 @@ describe("NotificationPreview", () => {
 		markRead.mockRejectedValueOnce(new Error("offline"));
 		mount("company");
 		expect(screen.getByText("1 unread")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: /mark .* as read/i }));
+		const row = within(screen.getByRole("listitem"));
+		fireEvent.click(row.getByRole("button", { name: /mark .* as read/i }));
 		expect(await screen.findByText(/could not mark as read/i)).toBeTruthy();
 		expect(screen.getByText("Unread", { exact: true })).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: /mark .* as read/i }));
+		fireEvent.click(row.getByRole("button", { name: /mark .* as read/i }));
 		expect(markRead.mock.calls).toEqual([["N1"], ["N1"]]);
 		expect(screen.queryByText(/could not mark as read/i)).toBeNull();
 	});
@@ -185,6 +189,33 @@ describe("NotificationPreview", () => {
 		harness.state.preview = [entry("ORD_777")];
 		const { container } = mount();
 		expect(container.querySelector('a[href^="/admin"]')).toBeNull();
+	});
+
+	it("marks all read from the popover footer", () => {
+		harness.state.preview = [entry("ORD_777")];
+		harness.state.unreadCount = 1;
+		mount();
+		fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+		expect(markAllRead).toHaveBeenCalledTimes(1);
+	});
+
+	it("disables the popover bulk action when nothing is unread", () => {
+		harness.state.preview = [entry("ORD_777")];
+		mount();
+		expect((screen.getByRole("button", { name: "Mark all as read" }) as HTMLButtonElement).disabled)
+			.toBe(true);
+	});
+
+	it("shows an inline failure for the popover bulk action and retries it", async () => {
+		harness.state.preview = [entry("ORD_777")];
+		harness.state.unreadCount = 1;
+		markAllRead.mockRejectedValueOnce(new Error("offline"));
+		mount();
+		fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+		expect(await screen.findByText("Could not mark all as read. Try again.")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /mark all as read/i }));
+		expect(markAllRead).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(screen.queryByText("Could not mark all as read. Try again.")).toBeNull());
 	});
 
 	it("keeps a long message fully in the document", () => {

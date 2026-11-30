@@ -306,7 +306,7 @@ describe("NotificationInbox with the shared store", () => {
 			respondTo((call) => call.path === "notifications?page=0&size=5", inbox([row("N1")], 1, 7));
 		});
 		const dialog = within(screen.getByRole("dialog", { name: "Notifications preview" }));
-		const check = dialog.getByRole("button", { name: /mark .* as read/i });
+		const check = within(dialog.getByRole("listitem")).getByRole("button", { name: /mark .* as read/i });
 		fireEvent.click(check);
 		fireEvent.click(check);
 		expect(calls.filter((call) => call.method === "PATCH")).toEqual([
@@ -322,7 +322,7 @@ describe("NotificationInbox with the shared store", () => {
 		expect(bell.getAttribute("aria-label")).toBe("No unread notifications");
 		expect(dialog.getByRole("link", { name: "Notification N1" })).toBeTruthy();
 		expect(dialog.getByText("Read", { exact: true })).toBeTruthy();
-		expect(dialog.queryByRole("button", { name: /mark .* as read/i })).toBeNull();
+		expect(within(dialog.getByRole("listitem")).queryByRole("button", { name: /mark .* as read/i })).toBeNull();
 		expect(within(screen.getByRole("region", { name: "Notifications" })).getByText("Read", {
 			exact: true,
 		})).toBeTruthy();

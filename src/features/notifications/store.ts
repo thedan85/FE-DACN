@@ -14,6 +14,7 @@ import {
 	deleteNotification as deleteNotificationApi,
 	getUnreadCount,
 	listNotifications,
+	markAllNotificationsRead as markAllReadApi,
 	markNotificationRead,
 } from "./api/notifications.api";
 import type {
@@ -126,6 +127,7 @@ export type NotificationStore = NotificationState & {
 	loadPreview: () => Promise<void>;
 	invalidate: () => void;
 	markRead: (notificationId: string) => Promise<void>;
+	markAllRead: () => Promise<void>;
 	deleteNotification: (notificationId: string) => Promise<void>;
 };
 
@@ -372,6 +374,23 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
 				set((state) => ({
 					list: state.list.map(updateRow),
 					preview: state.preview.map(updateRow),
+				}));
+			} finally {
+				req.finish();
+			}
+		},
+
+		async markAllRead() {
+			const req = newRequest();
+			try {
+				const result = await markAllReadApi(req.signal);
+				if (!req.current()) return;
+				applySnapshot(result);
+				const markRows = (items: NotificationView[]): NotificationView[] =>
+					items.map((item) => item.status === "READ" ? item : { ...item, status: "READ" });
+				set((state) => ({
+					list: markRows(state.list),
+					preview: markRows(state.preview),
 				}));
 			} finally {
 				req.finish();

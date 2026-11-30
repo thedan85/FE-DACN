@@ -94,6 +94,20 @@ export function NotificationPreview({ id, mode, onNavigate }: NotificationPrevie
 	const error = useNotificationStore((state) => state.previewError);
 	const readiness = useNotificationStore((state) => state.readiness);
 	const loadPreview = useNotificationStore((state) => state.loadPreview);
+	const markAllRead = useNotificationStore((state) => state.markAllRead);
+	const [bulkAction, setBulkAction] = useState<"idle" | "pending" | "error">("idle");
+	const bulkDisabled = unreadCount === 0 || bulkAction === "pending";
+
+	async function markAllAsRead(): Promise<void> {
+		if (bulkDisabled) return;
+		setBulkAction("pending");
+		try {
+			await markAllRead();
+			setBulkAction("idle");
+		} catch {
+			setBulkAction("error");
+		}
+	}
 
 	let body: ReactNode;
 	if (loading) {
@@ -138,13 +152,26 @@ export function NotificationPreview({ id, mode, onNavigate }: NotificationPrevie
 				{body}
 			</div>
 			<div className={styles.footer}>
-				<Link
-					className={styles.viewAll}
-					href={mode === "company" ? "/admin/notifications" : "/account/notifications"}
-					onNavigate={onNavigate}
-				>
-					View all notifications <RightOutlined aria-hidden="true" />
-				</Link>
+				<div className={styles.footerActions}>
+					<Button
+						size="small"
+						disabled={bulkDisabled}
+						loading={bulkAction === "pending"}
+						onClick={() => { void markAllAsRead(); }}
+					>
+						Mark all as read
+					</Button>
+					<Link
+						className={styles.viewAll}
+						href={mode === "company" ? "/admin/notifications" : "/account/notifications"}
+						onNavigate={onNavigate}
+					>
+						View all notifications <RightOutlined aria-hidden="true" />
+					</Link>
+				</div>
+				{bulkAction === "error" ? (
+					<p className={styles.actionError} role="alert">Could not mark all as read. Try again.</p>
+				) : null}
 			</div>
 		</div>
 	);

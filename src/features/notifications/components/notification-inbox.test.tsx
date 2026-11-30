@@ -22,6 +22,7 @@ type StoreState = {
 	setFilter: Mock<(filter: NotificationFilter) => void>;
 	setPage: Mock<(page: number) => void>;
 	markRead: Mock<(id: string) => Promise<void>>;
+	markAllRead: Mock<() => Promise<void>>;
 	deleteNotification: Mock<(id: string) => Promise<void>>;
 };
 
@@ -78,6 +79,10 @@ function makeState(): StoreState {
 			item.notificationId === id ? { ...item, status: "READ" } : item,
 		);
 		state.unreadCount = Math.max(0, state.unreadCount - 1);
+	});
+	state.markAllRead = vi.fn(async () => {
+		state.list = state.list.map((item) => ({ ...item, status: "READ" as const }));
+		state.unreadCount = 0;
 	});
 	state.deleteNotification = vi.fn(async (id) => {
 		state.list = state.list.filter((item) => item.notificationId !== id);
@@ -299,6 +304,53 @@ describe("NotificationInbox rows and actions", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 		expect(screen.queryByText("Could not mark this notification as read.")).toBeNull();
 		expect(await screen.findByText("1 unread")).toBeTruthy();
+	});
+
+	it("marks all read from the controls and reloads the current page", async () => {
+		const view = mount();
+		harness.state.loadList.mockClear();
+		fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+		expect(harness.state.markAllRead).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(harness.state.loadList).toHaveBeenCalledWith({
+			page: 0, size: 20, filter: "ALL",
+		}));
+		expect(screen.getByText("0 unread")).toBeTruthy();
+		view.rerender(<App><NotificationInbox mode="customer" /></App>);
+		expect((screen.getByRole("button", { name: "Mark all as read" }) as HTMLButtonElement).disabled)
+			.toBe(true);
+	});
+
+	it("disables the bulk action when nothing is unread", () => {
+		harness.state.unreadCount = 0;
+		mount();
+		expect((screen.getByRole("button", { name: "Mark all as read" }) as HTMLButtonElement).disabled)
+			.toBe(true);
+	});
+
+	it("keeps the bulk action in flight once and offers a retry after failure", async () => {
+		let resolve!: () => void;
+		const flight = new Promise<void>((yes) => { resolve = yes; });
+		harness.state.markAllRead = vi.fn(() => flight);
+		const view = mount();
+		const button = screen.getByRole("button", { name: "Mark all as read" });
+		fireEvent.click(button);
+		fireEvent.click(button);
+		expect(harness.state.markAllRead).toHaveBeenCalledTimes(1);
+		resolve();
+		await waitFor(() => expect(screen.queryByText(/could not mark all/i)).toBeNull());
+
+		harness.state.markAllRead = vi.fn(async () => { throw new Error("offline"); });
+		view.rerender(<App><NotificationInbox mode="customer" /></App>);
+		fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+		expect(await screen.findByText("Could not mark all notifications as read.")).toBeTruthy();
+
+		harness.state.markAllRead = vi.fn(async () => {
+			harness.state.unreadCount = 0;
+		});
+		view.rerender(<App><NotificationInbox mode="customer" /></App>);
+		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		expect(screen.queryByText("Could not mark all notifications as read.")).toBeNull();
+		expect(await screen.findByText("0 unread")).toBeTruthy();
 	});
 
 	it("issues only one request per row and action while that action is in flight", () => {

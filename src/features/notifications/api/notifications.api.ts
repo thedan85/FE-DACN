@@ -86,6 +86,21 @@ export async function markNotificationRead(
 	).data;
 }
 
+export async function markAllNotificationsRead(
+	signal?: AbortSignal,
+): Promise<CountResponse> {
+	const { generation, headers } = sessionContext();
+	const payload = await apiFetch<unknown>("notifications/read-all", {
+		method: "PATCH", headers, signal,
+	});
+	assertCurrentSession(generation);
+	return parseOrThrow(
+		countResponseEnvelopeSchema,
+		payload,
+		"Notification read-all response",
+	).data;
+}
+
 export async function deleteNotification(
 	notificationId: string,
 	signal?: AbortSignal,

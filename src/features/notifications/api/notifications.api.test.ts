@@ -11,6 +11,7 @@ import {
 	deleteNotification,
 	getUnreadCount,
 	listNotifications,
+	markAllNotificationsRead,
 	markNotificationRead,
 } from "./notifications.api";
 
@@ -109,6 +110,16 @@ describe("notification inbox API", () => {
 		);
 	});
 
+	it("patches the bulk read-all endpoint and returns authoritative counts", async () => {
+		const data = { unreadCount: 0, revision: 11 };
+		apiFetchMock.mockResolvedValue(envelope(data));
+		await expect(markAllNotificationsRead()).resolves.toEqual(data);
+		expect(apiFetchMock).toHaveBeenCalledExactlyOnceWith(
+			"notifications/read-all",
+			{ method: "PATCH", headers: { Authorization: "Bearer test-token" } },
+		);
+	});
+
 	it("soft-deletes with no guessed body and returns authoritative counts", async () => {
 		const data = { unreadCount: 3, revision: 9 };
 		apiFetchMock.mockResolvedValue(envelope(data));
@@ -142,6 +153,8 @@ describe("notification inbox API", () => {
 		await expect(deleteNotification("NOTI_1")).rejects.toMatchObject({ status: 500 });
 		apiFetchMock.mockResolvedValue(envelope({ notification: row, unreadCount: "3", revision: 8 }));
 		await expect(markNotificationRead("NOTI_1")).rejects.toMatchObject({ status: 500 });
+		apiFetchMock.mockResolvedValue(envelope({ unreadCount: 0 }));
+		await expect(markAllNotificationsRead()).rejects.toMatchObject({ status: 500 });
 	});
 
 	it("fences a refreshed session: a response from the old session is rejected", async () => {

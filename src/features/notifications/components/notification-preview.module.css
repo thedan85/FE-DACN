@@ -117,6 +117,13 @@ a.message {
 	border-top: 1px solid var(--color-border-light);
 }
 
+.footerActions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 0.5rem;
+}
+
 .viewAll {
 	display: flex;
 	min-height: 44px;

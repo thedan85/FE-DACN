@@ -125,6 +125,7 @@ function setup(options: Options = {}) {
 		inbox: inboxData([row()], 4, 7),
 		read: { notification: row("NOTI_1", "READ"), unreadCount: 3, revision: 8 },
 		deleted: { unreadCount: 3, revision: 9 },
+		readAll: { unreadCount: 0, revision: 11 },
 	};
 	const calls: Call[] = [];
 	const pending: Array<{ call: Call; request: ReturnType<typeof deferred<unknown>> }> = [];
@@ -141,6 +142,7 @@ function setup(options: Options = {}) {
 				},
 			});
 		}
+		if (call.path === "notifications/read-all") return envelope(responses.readAll);
 		if (call.init.method === "PATCH") return envelope(responses.read);
 		if (call.init.method === "DELETE") return envelope(responses.deleted);
 		throw new Error(`unexpected path ${call.path}`);
@@ -270,6 +272,28 @@ describe("account-scoped notification store with the accepted real manager", () 
 		s.resolveNext(envelope(s.responses.deleted));
 		await deleting;
 		expect(useNotificationStore.getState()).toMatchObject({ unreadCount: 3, revision: 9, list: [] });
+	});
+
+	it("bulk marks all read from authoritative counts and flips list and preview rows", async () => {
+		const s = setup({ configured: false });
+		s.setResponses({ inbox: inboxData([row("N1"), row("N2")], 4, 7) });
+		s.store.configure(s.manager);
+		await flush();
+		await s.store.loadList();
+		await s.store.loadPreview();
+		await flush();
+		expect(useNotificationStore.getState().list.every((item) => item.status === "UNREAD")).toBe(true);
+		expect(useNotificationStore.getState().preview[0].status).toBe("UNREAD");
+
+		await s.store.markAllRead();
+		await flush();
+
+		const bulkCall = s.calls.find((call) => call.path === "notifications/read-all")!;
+		expect(bulkCall.init.method).toBe("PATCH");
+		expect(bulkCall.init.body).toBeUndefined();
+		expect(useNotificationStore.getState()).toMatchObject({ unreadCount: 0, revision: 11 });
+		expect(useNotificationStore.getState().list.every((item) => item.status === "READ")).toBe(true);
+		expect(useNotificationStore.getState().preview[0].status).toBe("READ");
 	});
 
 	it("never lets a stale or lower-revision REST snapshot overwrite a newer applied revision", async () => {
