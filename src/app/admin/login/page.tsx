@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { AuthenticatedRedirect } from "@/components/auth/authenticated-redirect";
 import { AdminLoginForm } from "@/features/auth/admin/components/admin-login-form";
 
 export const metadata: Metadata = {
@@ -13,12 +14,14 @@ export const metadata: Metadata = {
  */
 export default function AdminLoginPage() {
 	return (
-		<AuthLayout
-			eyebrow="AQUARIUM STORE"
-			headline="Modern care for living water."
-			description="A calm, focused entry point for your aquascaping and livestock workflow."
-		>
-			<AdminLoginForm />
-		</AuthLayout>
+		<AuthenticatedRedirect>
+			<AuthLayout
+				eyebrow="AQUARIUM STORE"
+				headline="Modern care for living water."
+				description="A calm, focused entry point for your aquascaping and livestock workflow."
+			>
+				<AdminLoginForm />
+			</AuthLayout>
+		</AuthenticatedRedirect>
 	);
 }
