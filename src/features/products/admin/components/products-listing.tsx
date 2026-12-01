@@ -267,12 +267,14 @@ export function ProductsListing() {
 				title: "Category",
 				key: "category",
 				width: 140,
+				responsive: ["md"],
 				render: (_, row) => <Text type="secondary">{row.categoryName ?? "—"}</Text>,
 			},
 			{
 				title: "Variants",
 				key: "variants",
 				width: 96,
+				responsive: ["md"],
 				render: (_, row) => (
 					<Text type="secondary">
 						{row.variantCount === null ? "—" : row.variantCount}
@@ -293,12 +295,14 @@ export function ProductsListing() {
 				title: "Stock",
 				key: "stock",
 				width: 90,
+				responsive: ["md"],
 				render: (_, row) => row.stock,
 			},
 			{
 				title: "Status",
 				key: "status",
 				width: 110,
+				responsive: ["md"],
 				render: (_, row) => <StatusPill status={row.status} />,
 			},
 			{
@@ -386,6 +390,7 @@ export function ProductsListing() {
 						dataSource={rows}
 						columns={columns}
 						pagination={false}
+						scroll={{ x: true }}
 						expandable={{
 							expandedRowKeys: expandedKeys,
 							onExpand: (expanded, record) => {
