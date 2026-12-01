@@ -3,17 +3,21 @@ import { getAuthHeaders } from "../session";
 import {
 	loginResponseSchema,
 	meResponseSchema,
-	registerResponseSchema,
 } from "../schema/auth.schema";
 
 /**
  * Network/transport failures (status 0) stay generic; only HTTP responses may
- * carry a backend message meant for the user.
+ * carry a backend message meant for the user. Anything else is a client-side
+ * failure, not a connection problem.
  */
 export function getAuthErrorMessage(error: unknown): string {
-	return error instanceof ApiError && error.status > 0
-		? error.message
-		: "Unable to reach the server. Please check your connection and try again.";
+	if (error instanceof ApiError) {
+		return error.status > 0
+			? error.message
+			: "Unable to reach the server. Please check your connection and try again.";
+	}
+
+	return "Something went wrong. Please try again.";
 }
 
 export type LoginInput = {
@@ -52,9 +56,10 @@ export async function register(input: RegisterInput) {
 	const payload = await apiFetch<unknown>("auth/register", {
 		method: "POST",
 		body: JSON.stringify(input),
+		credentials: "include",
 	});
 
-	return registerResponseSchema.parse(payload).data;
+	return loginResponseSchema.parse(payload).data;
 }
 
 /**
