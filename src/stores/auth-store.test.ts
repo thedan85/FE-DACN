@@ -110,3 +110,21 @@ describe("auth store revalidation", () => {
 		expect(useAuthStore.getState()).toMatchObject({ user: null, status: "anonymous", sessionReady: true });
 	});
 });
+
+describe("auth store sign out", () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+		clearSession();
+	});
+
+	it("clears the local session even when the logout request fails", async () => {
+		setAccessToken("token");
+		useAuthStore.setState({ user: me, status: "authenticated", sessionReady: true });
+		api.logout.mockRejectedValue(new ApiError("Offline", 0));
+
+		await expect(useAuthStore.getState().signOut()).rejects.toThrow("Offline");
+
+		expect(getAccessToken()).toBeNull();
+		expect(useAuthStore.getState()).toMatchObject({ user: null, status: "anonymous" });
+	});
+});

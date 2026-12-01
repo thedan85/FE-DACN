@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Spin } from "antd";
 import { isCompanyAccount } from "@/features/auth/model/access";
+import { getAccessToken } from "@/features/auth/session";
 import { useAuthStore } from "@/stores/auth-store";
 import styles from "./admin-portal-guard.module.css";
 
@@ -36,24 +37,33 @@ export function AdminPortalGuard({ children }: AdminPortalGuardProps) {
 	const user = useAuthStore((state) => state.user);
 	const revalidate = useAuthStore((state) => state.revalidate);
 	const [checking, setChecking] = useState(true);
+	const [verified, setVerified] = useState(false);
 
 	useEffect(() => {
 		let active = true;
-
-		const timeout = setTimeout(() => {
-			if (active) {
-				setChecking(false);
-			}
-		}, SESSION_CHECK_TIMEOUT_MS);
-
-		void revalidate().finally(() => {
-			if (!active) {
+		let settled = false;
+		function finish(checkPassed: boolean) {
+			if (!active || settled) {
 				return;
 			}
-
+			settled = true;
 			clearTimeout(timeout);
+			setVerified(checkPassed);
 			setChecking(false);
-		});
+		}
+
+		const timeout = setTimeout(() => finish(false), SESSION_CHECK_TIMEOUT_MS);
+
+		void revalidate().then(() => {
+			const state = useAuthStore.getState();
+			// revalidate() resolves even on transport failures, so a cached
+			// identity alone is not proof of a usable session.
+			finish(
+				state.status === "authenticated" &&
+				getAccessToken() !== null &&
+				isCompanyAccount(state.user),
+			);
+		}, () => finish(false));
 
 		return () => {
 			active = false;
@@ -61,7 +71,7 @@ export function AdminPortalGuard({ children }: AdminPortalGuardProps) {
 		};
 	}, [revalidate]);
 
-	const allowed = !checking && isCompanyAccount(user);
+	const allowed = !checking && verified && isCompanyAccount(user);
 
 	useEffect(() => {
 		if (checking || allowed) {

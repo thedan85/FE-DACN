@@ -112,9 +112,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 	},
 
 	signOut: async () => {
-		await logout();
-		clearSession();
-		set({ user: null, status: "anonymous" });
+		try {
+			await logout();
+		} finally {
+			// A failed request must never leave the caller believing it signed out.
+			clearSession();
+			set({ user: null, status: "anonymous" });
+		}
 	},
 
 	setUser: (user) => {

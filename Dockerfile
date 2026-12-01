@@ -16,9 +16,8 @@
 #   docker run --rm -p 3000:3000 -p 8080:8080 -p 15672:15672 aquarium-store
 #
 # Notes:
-#   * PostgreSQL and Redis are external services; their connection settings
-#     come from the backend's .env (baked in as the default, mount a
-#     replacement at /app/backend/.env to override).
+#   * PostgreSQL, Redis and provider credentials are supplied at runtime via
+#     environment variables or secrets; no .env is copied into the image.
 #   * NEXT_PUBLIC_* values are compiled into the frontend bundle, so change
 #     the build args below (or pass --build-arg) if the public URLs differ.
 
@@ -73,8 +72,7 @@ ENV PATH="$JAVA_HOME/bin:$PATH"
 # ---- Backend ----
 RUN mkdir -p /app/backend
 COPY --from=backend-build /build/DACN/target/dacn-0.0.1-SNAPSHOT.jar /app/backend/app.jar
-# dotenv-java reads .env from the process working directory.
-COPY --from=backend .env /app/backend/.env
+# Secrets are supplied at runtime (Docker secrets / env vars), never in an image layer.
 
 # ---- Frontend (Next.js standalone) ----
 RUN mkdir -p /app/frontend

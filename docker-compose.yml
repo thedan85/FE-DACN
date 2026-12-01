@@ -77,12 +77,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # The backend loads its .env as Java system properties, which beat these
-    # variables wherever application.yml writes ${SPRING_DATASOURCE_URL} etc.
-    # These names are the canonical Spring keys, though (spring.datasource.url,
-    # spring.data.redis.host, ...), and as environment variables they override
-    # the YAML values outright, so the .env cannot point the app back at the
-    # shared Supabase database or the remote Redis.
+    # Backend secrets are injected at runtime from the untracked .env via
+    # env_file; they are never copied into the image. The explicit variables
+    # below win over env_file, keeping this stack on its own local services.
+    env_file:
+      - ${BACKEND_DIR:-../../be-DACN/DACN}/.env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/dacn
       SPRING_DATASOURCE_USERNAME: postgres
@@ -97,9 +96,6 @@ services:
       - "8080:8080"   # Spring Boot API
       - "15672:15672" # RabbitMQ management UI
     volumes:
-      # Live backend config (Cloudinary, JWT, VNPAY, mail, Google): edits to the
-      # backend .env apply on restart, no rebuild.
-      - ${BACKEND_DIR:-../../be-DACN/DACN}/.env:/app/backend/.env:ro
       - rabbitmq-data:/var/lib/rabbitmq
 
 volumes:
