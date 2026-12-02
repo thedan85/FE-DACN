@@ -112,10 +112,11 @@ function formatTimelineDate(iso: string | null | undefined): string | null {
 }
 
 function activeStepIndex(status: OrderStatus): number {
+	if (isDelivered(status)) {
+		return 3;
+	}
+
 	switch (status) {
-		case "COMPLETED":
-		case "REFUNDED":
-			return 3;
 		case "SHIPPING":
 			return 2;
 		case "CONFIRMED":

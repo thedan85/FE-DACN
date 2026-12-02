@@ -93,6 +93,18 @@ it("refreshes shipment details after the inbox revision changes", async () => {
 	expect(fetch).toHaveBeenCalledTimes(3);
 });
 
+it.each(["REFUND_REQUESTED", "REFUNDED"])(
+	"renders all four delivery steps done for %s orders",
+	async (status) => {
+		mount({ status });
+		const timeline = await screen.findByRole("list", { name: "Delivery progress" });
+		await waitFor(() => {
+			expect(timeline.querySelectorAll(".anticon-check")).toHaveLength(4);
+		});
+		expect(within(timeline).queryByText("Pending")).toBeNull();
+	},
+);
+
 it("shows the real Pay Now pause envelope without navigating or changing authoritative facts", async () => {
 	const fetch = mount();
 	const assign = vi.fn();

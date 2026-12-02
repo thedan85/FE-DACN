@@ -40,9 +40,13 @@ export const ORDER_STATUS_COPY: Record<OrderStatus, string> = {
 	REFUNDED: "Refunded",
 };
 
-/** Delivery finished for COMPLETED and accepted refunds. */
+/** Delivery already finished: completed and both refund states. */
 export function isDelivered(status: OrderStatus): boolean {
-	return status === "COMPLETED" || status === "REFUNDED";
+	return (
+		status === "COMPLETED" ||
+		status === "REFUND_REQUESTED" ||
+		status === "REFUNDED"
+	);
 }
 
 export const PAYMENT_STATUS_COPY: Record<PaymentStatus, string> = {

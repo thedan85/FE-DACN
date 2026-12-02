@@ -96,10 +96,11 @@ describe("refund status display rules", () => {
 		expect(ORDER_STATUS_COPY.REFUNDED).toBe("Refunded");
 	});
 
-	it("treats refunded orders as delivered", () => {
-		expect(isDelivered("REFUNDED")).toBe(true);
-		expect(isDelivered("REFUND_REQUESTED")).toBe(false);
+	it("treats every delivered or refund state as delivered", () => {
 		expect(isDelivered("COMPLETED")).toBe(true);
+		expect(isDelivered("REFUND_REQUESTED")).toBe(true);
+		expect(isDelivered("REFUNDED")).toBe(true);
+		expect(isDelivered("SHIPPING")).toBe(false);
 	});
 });
 
