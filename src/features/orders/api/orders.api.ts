@@ -69,3 +69,28 @@ export async function getOrder(orderId: string): Promise<OrderView> {
 
 	return parsed.data.data;
 }
+
+export async function requestRefund(
+	orderId: string,
+	reason: string,
+): Promise<OrderView> {
+	const payload = await apiFetch<unknown>(
+		`orders/${encodeURIComponent(orderId)}/refund`,
+		{
+			method: "POST",
+			headers: getAuthHeaders(),
+			body: JSON.stringify({ reason }),
+		},
+	);
+	const parsed = orderResponseSchema.safeParse(payload);
+
+	if (!parsed.success) {
+		throw new ApiError(
+			"The refund response did not match the expected contract.",
+			500,
+			payload,
+		);
+	}
+
+	return parsed.data.data;
+}

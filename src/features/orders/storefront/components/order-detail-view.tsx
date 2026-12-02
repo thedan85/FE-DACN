@@ -43,6 +43,7 @@ import {
 } from "../model/order-display";
 import { PayNowButton } from "./pay-now-button";
 import { OrderItemReview } from "./order-item-review";
+import { RefundPanel } from "./refund-panel";
 import styles from "./order-detail-view.module.css";
 
 const TIMELINE_STEPS = [
@@ -579,6 +580,11 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 							<DeliveryTimeline order={order} />
 						)}
 					</section>
+
+					<RefundPanel
+						order={order}
+						onUpdated={(updated) => setState({ status: "ready", order: updated })}
+					/>
 
 					<div className={styles.divider} />
 					<OrderItems key={order.orderId} order={order} />

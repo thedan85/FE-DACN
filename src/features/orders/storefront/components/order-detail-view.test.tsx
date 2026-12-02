@@ -79,6 +79,11 @@ it("shows the persisted deadline with totals, navigation, and Pay Now without li
 	expect(String(fetch.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/orders/ORD_1");
 });
 
+it("mounts the refund panel on a completed order with no refund", async () => {
+	mount({ status: "COMPLETED" });
+	expect(await screen.findByRole("button", { name: "Request refund" })).toBeTruthy();
+});
+
 it("refreshes shipment details after the inbox revision changes", async () => {
 	const fetch = mount({ status: "CONFIRMED" });
 	expect(await screen.findByText("Your order is being prepared")).toBeTruthy();
