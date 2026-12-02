@@ -2,7 +2,15 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
 
-import { completeOrder, confirmStaffPayment, listStaffOrders, shipStaffOrder, updateStaffOrderStatus } from "./staff-orders.api";
+import {
+	acceptRefund,
+	completeOrder,
+	confirmStaffPayment,
+	listStaffOrders,
+	rejectRefund,
+	shipStaffOrder,
+	updateStaffOrderStatus,
+} from "./staff-orders.api";
 
 vi.mock("@/features/auth/session", () => ({
 	getAuthHeaders: () => ({ Authorization: "Bearer test-token" }),
@@ -219,4 +227,74 @@ it("rejects a malformed complete response", async () => {
 	vi.stubGlobal("fetch", fetch);
 
 	await expect(completeOrder("ORD_1")).rejects.toBeInstanceOf(ApiError);
+});
+
+const refund = {
+	refundRequestId: "RFD_ORD_1",
+	status: "PENDING",
+	reason: "Two fish arrived dead.",
+	requestedAt: "2026-12-01T10:00:00Z",
+	decidedAt: null,
+};
+const refundRequestedOrder = {
+	...pendingOrder,
+	status: "REFUND_REQUESTED",
+	refund,
+};
+
+it("accepts a refund through the staff endpoint and parses the order", async () => {
+	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
+	const accepted = {
+		...refundRequestedOrder,
+		status: "REFUNDED",
+		refund: { ...refund, status: "APPROVED", decidedAt: "2026-12-02T02:00:00Z" },
+	};
+	const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+		code: 200, message: "OK", data: accepted,
+	})));
+	vi.stubGlobal("fetch", fetch);
+
+	const result = await acceptRefund("ORD /1");
+
+	expect(result).toMatchObject(accepted);
+	const [url, init] = fetch.mock.calls[0];
+	expect(String(url)).toBe(
+		"http://localhost:8080/api/v1/staff/orders/ORD%20%2F1/refund/accept",
+	);
+	expect(init.method).toBe("POST");
+	expect(init.body).toBeUndefined();
+	expect(init.headers.get("Authorization")).toBe("Bearer test-token");
+});
+
+it("rejects a refund through the staff endpoint and parses the order", async () => {
+	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
+	const rejected = {
+		...refundRequestedOrder,
+		status: "COMPLETED",
+		refund: { ...refund, status: "REJECTED", decidedAt: "2026-12-02T03:00:00Z" },
+	};
+	const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+		code: 200, message: "OK", data: rejected,
+	})));
+	vi.stubGlobal("fetch", fetch);
+
+	const result = await rejectRefund("ORD_1");
+
+	expect(result).toMatchObject(rejected);
+	const [url, init] = fetch.mock.calls[0];
+	expect(String(url)).toBe(
+		"http://localhost:8080/api/v1/staff/orders/ORD_1/refund/reject",
+	);
+	expect(init.method).toBe("POST");
+	expect(init.body).toBeUndefined();
+	expect(init.headers.get("Authorization")).toBe("Bearer test-token");
+});
+
+it("does not accept a malformed refund decision response", async () => {
+	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
+	vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+		code: 200, message: "OK", data: { ...refundRequestedOrder, status: "NOT_A_STATUS" },
+	}))));
+
+	await expect(rejectRefund("ORD_1")).rejects.toBeInstanceOf(ApiError);
 });

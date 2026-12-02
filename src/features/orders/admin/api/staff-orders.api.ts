@@ -113,6 +113,32 @@ export async function completeOrder(orderId: string): Promise<Order> {
 	).data;
 }
 
+export async function acceptRefund(orderId: string): Promise<Order> {
+	const payload = await apiFetch<unknown>(
+		`staff/orders/${encodeURIComponent(orderId)}/refund/accept`,
+		{ method: "POST", headers: getAuthHeaders() },
+	);
+
+	return parseOrThrow(
+		orderResponseSchema,
+		payload,
+		"The refund accept response",
+	).data;
+}
+
+export async function rejectRefund(orderId: string): Promise<Order> {
+	const payload = await apiFetch<unknown>(
+		`staff/orders/${encodeURIComponent(orderId)}/refund/reject`,
+		{ method: "POST", headers: getAuthHeaders() },
+	);
+
+	return parseOrThrow(
+		orderResponseSchema,
+		payload,
+		"The refund reject response",
+	).data;
+}
+
 export type ShipOrderAddress = {
 	address: string;
 	province: string;

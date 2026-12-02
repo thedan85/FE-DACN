@@ -46,9 +46,11 @@ import {
 import type { OrderStatus } from "@/types";
 
 import {
+	acceptRefund,
 	completeOrder,
 	confirmStaffPayment,
 	listStaffOrders,
+	rejectRefund,
 	updateStaffOrderStatus,
 } from "../api/staff-orders.api";
 import { ORDER_PERMISSIONS } from "../model/order-permissions";
@@ -122,6 +124,20 @@ const ACTION_COPY: Record<
 			"This bypasses the shipping flow. Stock and payment are left unchanged.",
 		confirmText: "Mark completed",
 		success: "Order marked completed.",
+	},
+	acceptRefund: {
+		title: (order) => `Accept refund for #${order.orderId}?`,
+		description:
+			"This approves the refund request and moves the order to Refunded. The money transfer is manual: arrange it outside the system.",
+		confirmText: "Accept refund",
+		success: "Refund accepted.",
+	},
+	rejectRefund: {
+		title: (order) => `Reject refund for #${order.orderId}?`,
+		description:
+			"This rejects the refund request and returns the order to Completed. The money transfer is manual: no payment is moved by the system.",
+		confirmText: "Reject refund",
+		success: "Refund rejected.",
 	},
 };
 
@@ -282,13 +298,23 @@ export function StaffOrdersView() {
 		setSubmitting(true);
 
 		try {
-			const updated =
-				action === "complete"
-					? await completeOrder(order.orderId)
-					: await updateStaffOrderStatus(
-							order.orderId,
-							action === "accept" ? "CONFIRMED" : "CANCELLED",
-						);
+			let updated: Order;
+			switch (action) {
+				case "complete":
+					updated = await completeOrder(order.orderId);
+					break;
+				case "acceptRefund":
+					updated = await acceptRefund(order.orderId);
+					break;
+				case "rejectRefund":
+					updated = await rejectRefund(order.orderId);
+					break;
+				default:
+					updated = await updateStaffOrderStatus(
+						order.orderId,
+						action === "accept" ? "CONFIRMED" : "CANCELLED",
+					);
+			}
 
 			setDetailOrder((current) =>
 				current?.orderId === updated.orderId ? updated : current,
@@ -350,6 +376,28 @@ export function StaffOrdersView() {
 						onClick={() => requestAction(order, "reject")}
 					>
 						Reject
+					</Button>
+				)}
+
+				{actions.includes("acceptRefund") && (
+					<Button
+						size="small"
+						type="primary"
+						aria-label="Accept refund"
+						onClick={() => requestAction(order, "acceptRefund")}
+					>
+						Accept refund
+					</Button>
+				)}
+
+				{actions.includes("rejectRefund") && (
+					<Button
+						size="small"
+						danger
+						aria-label="Reject refund"
+						onClick={() => requestAction(order, "rejectRefund")}
+					>
+						Reject refund
 					</Button>
 				)}
 
@@ -420,7 +468,7 @@ export function StaffOrdersView() {
 		{
 			title: "Actions",
 			key: "action",
-			width: 320,
+			width: 420,
 			render: (_, order) => {
 				const payment = order.payment;
 				const mayShip =
@@ -634,6 +682,21 @@ function OrderDetails({ order }: { order: Order }) {
 				<Descriptions.Item label="Total">
 					<strong>{formatVndPrice(order.total)}</strong>
 				</Descriptions.Item>
+				{order.refund && (
+					<>
+						<Descriptions.Item label="Refund reason">
+							{order.refund.reason}
+						</Descriptions.Item>
+						<Descriptions.Item label="Requested">
+							{formatDate(order.refund.requestedAt, STORE_TIME_ZONE) ?? "—"}
+						</Descriptions.Item>
+						{order.refund.decidedAt && (
+							<Descriptions.Item label="Decided">
+								{formatDate(order.refund.decidedAt, STORE_TIME_ZONE) ?? "—"}
+							</Descriptions.Item>
+						)}
+					</>
+				)}
 			</Descriptions>
 
 			<Divider className={styles.divider}>Items</Divider>
