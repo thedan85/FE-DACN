@@ -36,6 +36,7 @@ import type { OrderPayment, OrderView } from "../../types";
 import {
 	ORDER_STATUS_COPY,
 	PAYMENT_STATUS_COPY,
+	isDelivered,
 	orderFact,
 	paymentBadgeLabel,
 	paymentMethodLabel,
@@ -72,6 +73,14 @@ const SHIPMENT_COPY: Record<OrderStatus, { title: string; text: string }> = {
 		title: "This order was cancelled",
 		text: "This order will not be shipped.",
 	},
+	REFUND_REQUESTED: {
+		title: "Your refund request is being reviewed",
+		text: "We'll update this page once the store decides.",
+	},
+	REFUNDED: {
+		title: "Your order was refunded",
+		text: "The store approved your refund request.",
+	},
 };
 
 type DetailState =
@@ -105,6 +114,7 @@ function formatTimelineDate(iso: string | null | undefined): string | null {
 function activeStepIndex(status: OrderStatus): number {
 	switch (status) {
 		case "COMPLETED":
+		case "REFUNDED":
 			return 3;
 		case "SHIPPING":
 			return 2;
@@ -123,7 +133,7 @@ function stepMeta(index: number, order: OrderView): string {
 	}
 
 	if (index === 3) {
-		return status === "COMPLETED"
+		return isDelivered(status)
 			? (formatTimelineDate(order.updatedAt) ?? "Delivered")
 			: "Pending";
 	}
@@ -133,14 +143,14 @@ function stepMeta(index: number, order: OrderView): string {
 			return formatTimelineDate(order.updatedAt) ?? "In transit";
 		}
 
-		return status === "COMPLETED" ? "Completed" : "Pending";
+		return isDelivered(status) ? "Completed" : "Pending";
 	}
 
 	if (status === "CONFIRMED") {
 		return formatTimelineDate(order.updatedAt) ?? "Completed";
 	}
 
-	return status === "SHIPPING" || status === "COMPLETED"
+	return status === "SHIPPING" || isDelivered(status)
 		? "Completed"
 		: "Pending";
 }
@@ -189,7 +199,7 @@ function PageFrame({ children }: { children: ReactNode }) {
 
 function DeliveryTimeline({ order }: { order: OrderView }) {
 	const active = activeStepIndex(order.status);
-	const allDone = order.status === "COMPLETED";
+	const allDone = isDelivered(order.status);
 
 	return (
 		<ol className={styles.timeline} aria-label="Delivery progress">

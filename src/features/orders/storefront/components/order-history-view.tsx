@@ -54,6 +54,8 @@ const STATUS_FILTERS: ReadonlyArray<{
 	{ value: "SHIPPING", label: "Shipped" },
 	{ value: "COMPLETED", label: "Delivered" },
 	{ value: "CANCELLED", label: "Cancelled" },
+	{ value: "REFUND_REQUESTED", label: "Refund requested" },
+	{ value: "REFUNDED", label: "Refunded" },
 ];
 
 const ORDER_PAGE_SIZE = 10;

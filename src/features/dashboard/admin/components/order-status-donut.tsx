@@ -26,6 +26,8 @@ const DONUT_COLORS: Record<OrderStatus, string> = {
 	CONFIRMED: designTokens.colors.admin.donutConfirmed,
 	PENDING: designTokens.colors.admin.donutPending,
 	CANCELLED: designTokens.colors.admin.donutCancelled,
+	REFUND_REQUESTED: designTokens.colors.admin.donutRefundRequested,
+	REFUNDED: designTokens.colors.admin.donutRefunded,
 };
 
 const RADIUS = 60;

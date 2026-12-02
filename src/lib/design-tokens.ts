@@ -127,6 +127,8 @@ const colors = {
 		donutConfirmed: "#77BCAF",
 		donutPending: "#D7B776",
 		donutCancelled: "#C68B82",
+		donutRefundRequested: "#C08A3E",
+		donutRefunded: "#9C6B72",
 	},
 } as const;
 

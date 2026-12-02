@@ -111,6 +111,16 @@
 	color: var(--order-blue);
 }
 
+.status[data-status="REFUND_REQUESTED"] {
+	background: var(--order-gold-bg);
+	color: var(--order-gold);
+}
+
+.status[data-status="REFUNDED"] {
+	background: var(--order-danger-bg);
+	color: var(--order-danger);
+}
+
 .status[data-status="CANCELLED"] {
 	background: var(--order-danger-bg);
 	color: var(--order-danger);

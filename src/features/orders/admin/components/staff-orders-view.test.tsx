@@ -59,6 +59,7 @@ const vietQrOrder: Order = {
 	},
 	paymentExpiresAt: null,
 	cancellationReason: null,
+	refund: null,
 };
 
 const cancelledVietQrOrder: Order = {

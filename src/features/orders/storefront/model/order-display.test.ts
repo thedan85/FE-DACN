@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { OrderSchema } from "../../schema/order.schema";
 import type { OrderView } from "../../types";
 import {
+	ORDER_STATUS_COPY,
 	canPayNow,
 	canShowVietQr,
+	isDelivered,
 	orderFact,
 	paymentBadgeLabel,
 	paymentMethodLabel,
@@ -79,6 +81,7 @@ function orderWith(
 		payment,
 		paymentExpiresAt: null,
 		cancellationReason: null,
+		refund: null,
 	};
 }
 
@@ -86,6 +89,19 @@ const payment = (
 	method: "CREDIT_CARD" | "VIETQR" | "COD",
 	status: "PENDING" | "CONFIRMED" = "PENDING",
 ) => ({ method, status, transactionId: null, paidAt: null }) as const;
+
+describe("refund status display rules", () => {
+	it("labels both refund statuses", () => {
+		expect(ORDER_STATUS_COPY.REFUND_REQUESTED).toBe("Refund requested");
+		expect(ORDER_STATUS_COPY.REFUNDED).toBe("Refunded");
+	});
+
+	it("treats refunded orders as delivered", () => {
+		expect(isDelivered("REFUNDED")).toBe(true);
+		expect(isDelivered("REFUND_REQUESTED")).toBe(false);
+		expect(isDelivered("COMPLETED")).toBe(true);
+	});
+});
 
 describe("order payment display rules", () => {
 	it("shows Pay Now only for pending VN Pay payments", () => {

@@ -36,7 +36,14 @@ export const ORDER_STATUS_COPY: Record<OrderStatus, string> = {
 	SHIPPING: "Shipped",
 	COMPLETED: "Delivered",
 	CANCELLED: "Cancelled",
+	REFUND_REQUESTED: "Refund requested",
+	REFUNDED: "Refunded",
 };
+
+/** Delivery finished for COMPLETED and accepted refunds. */
+export function isDelivered(status: OrderStatus): boolean {
+	return status === "COMPLETED" || status === "REFUNDED";
+}
 
 export const PAYMENT_STATUS_COPY: Record<PaymentStatus, string> = {
 	PENDING: "Unpaid",

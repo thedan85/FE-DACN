@@ -88,6 +88,8 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 	CONFIRMED: "cyan",
 	SHIPPING: "blue",
 	COMPLETED: "green",
+	REFUND_REQUESTED: "gold",
+	REFUNDED: "purple",
 	CANCELLED: "red",
 };
 

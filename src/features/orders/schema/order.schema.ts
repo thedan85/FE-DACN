@@ -5,6 +5,7 @@ import {
 	OrderStatusSchema,
 	PaymentMethodSchema,
 	PaymentStatusSchema,
+	RefundStatusSchema,
 } from "@/lib/api/schema";
 
 /**
@@ -31,6 +32,14 @@ export const OrderPaymentSchema = z.object({
 	paidAt: z.string().nullable(),
 });
 
+export const RefundSchema = z.object({
+	refundRequestId: z.string(),
+	status: RefundStatusSchema,
+	reason: z.string(),
+	requestedAt: z.string(),
+	decidedAt: z.string().nullable(),
+});
+
 export const OrderSchema = z.object({
 	orderId: z.string(),
 	customerId: z.string(),
@@ -51,6 +60,7 @@ export const OrderSchema = z.object({
 	cancellationReason: z.enum([
 		"STAFF_REJECTED", "PAYMENT_EXPIRED", "PAYMENT_FAILED",
 	]).nullable().default(null),
+	refund: RefundSchema.nullable().default(null),
 });
 
 export const OrderPageSchema = createPageResponseSchema(OrderSchema);
