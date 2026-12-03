@@ -6,14 +6,17 @@ export const metadata: Metadata = {
 	title: "Create Account",
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage(props: PageProps<"/register">) {
+	const params = await props.searchParams;
+	const returnTo = typeof params.next === "string" ? params.next : undefined;
+
 	return (
 		<AuthLayout
 			eyebrow="AQUARIUM STORE"
 			headline="Start your aquarium journey."
 			description="Create an account to explore aquascaping supplies, livestock, and everyday care."
 		>
-			<RegisterForm />
+			<RegisterForm returnTo={returnTo} />
 		</AuthLayout>
 	);
 }

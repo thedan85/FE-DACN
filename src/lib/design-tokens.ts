@@ -8,6 +8,13 @@ const colors = {
 	brandDeepTeal: "#115E59",
 	brandDarkTeal: "#0E443E",
 
+	// antd generates light tints from the primary colour. A primary as dark as
+	// brandDeepTeal generates a muddy grey first step (#959e9c), which antd then
+	// uses as the fill for filled buttons and selected rows. These two teal steps
+	// replace the generated ones.
+	primarySurface: "#D9EFEA",
+	primarySurfaceHover: "#C1F7ED",
+
 	surfacePage: "#F2F7F5",
 	surfaceWhite: "#FFFFFF",
 	surfaceIcon: "#EDF6F4",
@@ -20,7 +27,7 @@ const colors = {
 	textNavigation: "#334155",
 	textBody: "#475569",
 	textMuted: "#64748B",
-	textPlaceholder: "#94A3B8",
+	textPlaceholder: "#64748B",
 	textLight: "#CBD5E1",
 	textCardLight: "#E2E8F0",
 	textWhite: "#FFFFFF",

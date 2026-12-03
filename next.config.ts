@@ -25,12 +25,22 @@ function connectOrigins(): string[] {
 	return [...origins];
 }
 
-const contentSecurityPolicy = [
-	"default-src 'self'",
+const scriptSources = [
+	"'self'",
 	// Next.js emits framework bootstrap scripts inline; without a nonce these
 	// are required, and a nonce would break the statically rendered pages.
-	"script-src 'self' 'unsafe-inline' https://accounts.google.com",
-	"style-src 'self' 'unsafe-inline'",
+	"'unsafe-inline'",
+	// React's development build uses eval() to reconstruct call stacks.
+	// Production never does, so the exemption stays out of production.
+	...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+	"https://accounts.google.com",
+];
+
+const contentSecurityPolicy = [
+	"default-src 'self'",
+	`script-src ${scriptSources.join(" ")}`,
+	// Google Identity Services injects its button stylesheet from its own origin.
+	"style-src 'self' 'unsafe-inline' https://accounts.google.com",
 	"img-src 'self' data: blob: https://res.cloudinary.com https://img.vietqr.io",
 	"font-src 'self' data:",
 	`connect-src ${connectOrigins().join(" ")}`,

@@ -152,6 +152,24 @@ function expectFormPreserved() {
 	expect(setCart).not.toHaveBeenCalled();
 }
 
+it("gives anonymous shoppers both auth paths and a way back to the cart", () => {
+	useAuthStore.setState({ status: "anonymous", user: null });
+	vi.mocked(useCart).mockReturnValue({
+		state: { status: "anonymous" }, reload, setCart, refresh,
+	});
+	render(<App><CheckoutView /></App>);
+
+	expect(
+		screen.getByRole("link", { name: "Log In" }).getAttribute("href"),
+	).toBe("/login?next=%2Fcheckout");
+	expect(
+		screen.getByRole("link", { name: "Create Account" }).getAttribute("href"),
+	).toBe("/register?next=%2Fcheckout");
+	expect(
+		screen.getByRole("link", { name: "Back to cart" }).getAttribute("href"),
+	).toBe("/cart");
+});
+
 it("preserves the online checkout form and cart on the real pause conflict without requesting a URL", async () => {
 	await fillForm();
 	fireEvent.click(screen.getByRole("button", { name: /Place Order/ }));

@@ -5,7 +5,7 @@
 }
 
 .page :global(.eyebrow) {
-	color: #0d9488;
+	color: var(--color-brand-deep-teal);
 }
 
 .reveal {
@@ -316,6 +316,35 @@
 	background: var(--color-brand-teal);
 	color: var(--color-surface-dark);
 	transform: rotate(45deg);
+}
+
+.legalBody {
+	max-width: 68ch;
+	margin-top: var(--space-8);
+}
+
+.legalBody h2 {
+	margin: var(--space-8) 0 var(--space-3);
+	font-size: 24px;
+	line-height: 1.25;
+}
+
+.legalBody p,
+.legalBody li {
+	line-height: 1.75;
+}
+
+.legalBody p + p {
+	margin-top: var(--space-3);
+}
+
+.legalBody ul {
+	margin: var(--space-3) 0 0;
+	padding-inline-start: 1.25rem;
+}
+
+.legalBody li + li {
+	margin-top: 6px;
 }
 
 .faqAnswer {

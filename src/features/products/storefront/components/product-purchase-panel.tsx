@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { App, Alert } from "antd";
 
 import { useAuthStore } from "@/stores/auth-store";
 import { addToCart } from "@/features/cart/api/cart.api";
+import { withReturnTo } from "@/features/auth/storefront/model/redirect";
 import type { VariantDetail } from "../../types";
 import { formatVndPrice } from "../model/product-format";
 
@@ -43,6 +45,7 @@ export function ProductPurchasePanel({
 	effectiveStock,
 }: ProductPurchasePanelProps) {
 	const { message } = App.useApp();
+	const pathname = usePathname();
 	const authStatus = useAuthStore((state) => state.status);
 
 	const [quantity, setQuantity] = useState(1);
@@ -170,11 +173,22 @@ export function ProductPurchasePanel({
 					title="Sign in to purchase"
 					description={
 						<>
-							You need an account before items can be added to your
-							cart.{" "}
-							<Link className={styles.signInLink} href="/login">
+							Sign in or create an account to add this item. You will
+							come back to this product.{" "}
+							<Link
+								className={styles.signInLink}
+								href={withReturnTo("/login", pathname)}
+							>
 								Sign in
+							</Link>{" "}
+							or{" "}
+							<Link
+								className={styles.signInLink}
+								href={withReturnTo("/register", pathname)}
+							>
+								create an account
 							</Link>
+							.
 						</>
 					}
 				/>

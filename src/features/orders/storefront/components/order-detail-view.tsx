@@ -612,7 +612,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 								: "No delivery updates yet"}
 						</p>
 
-						<Link href="/contact" className={styles.shipmentAction}>
+						<Link href="/faq" className={styles.shipmentAction}>
 							<CustomerServiceOutlined aria-hidden="true" />
 							Contact Support
 						</Link>
@@ -629,7 +629,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 				/>
 				<p className={styles.supportText}>
 					Need a hand with an order?{" "}
-					<Link href="/contact">Contact Support</Link>
+					<Link href="/faq">Contact Support</Link>
 				</p>
 			</div>
 		</PageFrame>

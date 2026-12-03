@@ -559,7 +559,7 @@ export function OrderHistoryView() {
 				/>
 				<p className={styles.supportText}>
 					Need a hand with an order?{" "}
-					<Link href="/contact">Contact Support</Link>
+					<Link href="/faq">Contact Support</Link>
 				</p>
 			</div>
 		</PageFrame>

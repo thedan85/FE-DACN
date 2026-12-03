@@ -355,6 +355,19 @@
 	background: var(--color-surface-white);
 }
 
+.gateActions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+}
+
+.gateLink {
+	color: var(--color-brand-deep-teal);
+	font-weight: 600;
+}
+
 @media (max-width: 1023px) {
 	.layout {
 		grid-template-columns: minmax(0, 1fr);

@@ -66,7 +66,7 @@ const faqGroups = [
 			{
 				question: "How do I reset my password?",
 				answer:
-					"Open the sign-in page and use the password reset option. If you do not receive an email, check your spam folder or contact support.",
+					"You can change your password from your account page after signing in. Email-based password reset is not available yet.",
 			},
 		],
 	},
@@ -101,13 +101,12 @@ export default function FaqPage() {
 							<span className={styles.supportIcon} aria-hidden="true">
 								?
 							</span>
-							<h2>Still have questions?</h2>
+							<h2>Need order help?</h2>
 							<p>
-								Send us your tank details and we will point you in the right
-								direction.
+								Sign in to view order status, tracking, and past purchases.
 							</p>
-							<Link href="/contact" className={styles.supportButton}>
-								Contact us <span aria-hidden="true">→</span>
+							<Link href="/account/orders" className={styles.supportButton}>
+								View your orders <span aria-hidden="true">→</span>
 							</Link>
 						</div>
 					</aside>

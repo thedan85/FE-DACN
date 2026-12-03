@@ -72,7 +72,7 @@
 }
 
 .emptyActions a:hover {
-	color: var(--color-brand-teal);
+	color: var(--color-brand-dark-teal);
 }
 
 @media (max-width: 991px) {

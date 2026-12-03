@@ -13,8 +13,14 @@ const antdTheme = {
 	algorithm: theme.defaultAlgorithm,
 
 	token: {
-		colorPrimary: colors.brandTeal,
-		colorInfo: colors.brandTeal,
+		colorPrimary: colors.brandDeepTeal,
+		// The generated light tints from a deep primary are grey; supply the teal
+		// steps antd uses for filled buttons, selected rows, and info alerts.
+		colorPrimaryBg: colors.primarySurface,
+		colorPrimaryBgHover: colors.primarySurfaceHover,
+		colorInfoBg: colors.primarySurface,
+		colorInfoBgHover: colors.primarySurfaceHover,
+		colorInfo: colors.brandDeepTeal,
 
 		colorText: colors.textHeading,
 		colorTextSecondary: colors.textBody,
@@ -27,7 +33,7 @@ const antdTheme = {
 		colorBorderSecondary: colors.borderSubtle,
 
 		colorLink: colors.brandDeepTeal,
-		colorLinkHover: colors.brandAqua,
+		colorLinkHover: colors.brandDarkTeal,
 
 		fontFamily: typography.fontFamily,
 		fontSize: typography.bodyCompact.fontSize,
@@ -60,11 +66,11 @@ const antdTheme = {
 		},
 
 		Input: {
-			activeShadow: `0 0 0 2px ${colors.brandTeal}33`,
+			activeShadow: `0 0 0 2px ${colors.brandDeepTeal}33`,
 		},
 
 		Select: {
-			activeOutlineColor: `${colors.brandTeal}33`,
+			activeOutlineColor: `${colors.brandDeepTeal}33`,
 		},
 	},
 };

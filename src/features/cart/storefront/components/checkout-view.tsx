@@ -18,6 +18,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { withReturnTo } from "@/features/auth/storefront/model/redirect";
 import type { MeData } from "@/features/auth/types";
 import { effectiveStock } from "@/features/stock/model/effective-stock";
 import { reconcileStock } from "@/features/stock/reconcile";
@@ -213,11 +214,22 @@ export function CheckoutView() {
 				<EmptyState
 					className={styles.stateCard}
 					title="Sign in to check out"
-					description="Sign in to use your saved details and place an order."
+					description="Your cart is saved to your account. Sign in to review your items, confirm delivery, and pay. You will come straight back here."
 					action={
-						<Button type="primary" href="/login">
-							Log In
-						</Button>
+						<div className={styles.gateActions}>
+							<Button
+								type="primary"
+								href={withReturnTo("/login", "/checkout")}
+							>
+								Log In
+							</Button>
+							<Button href={withReturnTo("/register", "/checkout")}>
+								Create Account
+							</Button>
+							<Link className={styles.gateLink} href="/cart">
+								Back to cart
+							</Link>
+						</div>
 					}
 				/>
 			</CheckoutFrame>
