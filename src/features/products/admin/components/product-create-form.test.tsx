@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { App } from "antd";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -92,4 +92,48 @@ it("productForm_usesAdminCategoryReader", async () => {
 
 	expect(listAdminCategories).toHaveBeenCalledTimes(1);
 	expect(getCategories).not.toHaveBeenCalled();
+});
+
+it("productForm_rendersRefinedSectionsAndDerivesSlug", async () => {
+	render(
+		<App>
+			<ProductCreateForm />
+		</App>,
+	);
+	await flush();
+
+	expect(screen.getByText("Product information")).toBeTruthy();
+	expect(screen.getByText("Organization")).toBeTruthy();
+	expect(screen.getByText("New product · Not saved")).toBeTruthy();
+	expect(screen.getByRole("link", { name: "Discard" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Save product" })).toBeTruthy();
+
+	const titleInput = screen.getByLabelText(/Product title/i);
+	fireEvent.change(titleInput, { target: { value: "Blue Dream Shrimp" } });
+
+	fireEvent.click(screen.getByRole("button", { name: "Use name as URL handle" }));
+
+	const slugInput = screen.getByLabelText(/URL handle/i) as HTMLInputElement;
+	expect(slugInput.value).toBe("blue-dream-shrimp");
+
+	fireEvent.click(screen.getByText("Active"));
+	expect(
+		screen.getByText(
+			"This product is visible in your storefront and available for purchase.",
+		),
+	).toBeTruthy();
+});
+
+it("productForm_rendersStaticFooterAtEndOfForm", async () => {
+	render(
+		<App>
+			<ProductCreateForm />
+		</App>,
+	);
+	await flush();
+
+	const footer = screen.getByRole("contentinfo");
+	expect(footer.getAttribute("data-fixed")).toBeNull();
+	expect(footer.style.left).toBe("");
+	expect(footer.style.width).toBe("");
 });

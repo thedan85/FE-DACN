@@ -1,0 +1,76 @@
+/* Scoped surface & control refinements for the Product Create / Edit pages.
+   Applied via Ant Design v6 ConfigProvider semantic slots so unrelated admin
+   screens remain untouched. Selectors mirror antd's container ancestor to
+   outrank antd's runtime-injected 0-2-0 rules without `!important`. */
+
+.cardRoot:global(.ant-card) {
+	border-radius: 12px;
+	border: 1px solid var(--color-admin-panel-border);
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+	background: var(--color-surface-white);
+}
+
+.cardRoot:global(.ant-card) .cardHeader {
+	padding: 16px 24px;
+	border-bottom: 1px solid color-mix(in srgb, var(--color-admin-panel-border) 55%, transparent);
+	min-height: 0;
+}
+
+.cardRoot:global(.ant-card) .cardHeader :global(.ant-card-head-wrapper) {
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.cardRoot:global(.ant-card) .cardTitle {
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	color: var(--color-admin-panel-text-strong);
+}
+
+.cardRoot:global(.ant-card) .cardExtra {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--color-admin-panel-text-muted);
+}
+
+.cardRoot:global(.ant-card) .cardBody {
+	padding: 20px 24px 24px;
+}
+
+/* Segmented control inside the Status sidebar card. */
+.segmentedRoot:global(.ant-segmented) {
+	border: 1px solid color-mix(in srgb, var(--color-admin-panel-border) 85%, transparent);
+	border-radius: 8px;
+}
+
+.segmentedRoot:global(.ant-segmented) .segmentedItem {
+	border-radius: 6px;
+	font-weight: 500;
+	transition:
+		color 150ms ease,
+		background-color 150ms ease,
+		box-shadow 150ms ease;
+}
+
+.segmentedRoot:global(.ant-segmented) .segmentedItem:global(.ant-segmented-item-selected) {
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(17, 94, 89, 0.1);
+}
+
+.segmentedRoot:global(.ant-segmented) .segmentedLabel {
+	min-height: 32px;
+	line-height: 32px;
+	font-size: 13px;
+}
+
+@media (max-width: 639px) {
+	.cardRoot:global(.ant-card) .cardHeader {
+		padding: 14px 16px;
+	}
+
+	.cardRoot:global(.ant-card) .cardBody {
+		padding: 16px;
+	}
+}

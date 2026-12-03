@@ -2,6 +2,7 @@
 
 import { App, Button, Card, Form, Input, Segmented, Select, Typography } from "antd";
 import type { FormInstance } from "antd";
+import { ExportOutlined } from "@ant-design/icons";
 
 import type { Category } from "@/features/products/types";
 
@@ -47,7 +48,7 @@ type SectionProps = {
  */
 export function ProductInformationCard({ disabled }: SectionProps) {
 	return (
-		<Card title="Product information">
+		<Card title="Product information" className={styles.formCard}>
 			<Form.Item
 				name="name"
 				label="Product title"
@@ -101,7 +102,8 @@ export function ProductInformationCard({ disabled }: SectionProps) {
 				]}
 			>
 				<Input.TextArea
-					rows={4}
+					rows={3}
+					className={styles.textarea}
 					placeholder="A short summary of the product."
 					disabled={disabled}
 				/>
@@ -111,9 +113,11 @@ export function ProductInformationCard({ disabled }: SectionProps) {
 				name="detailDescription"
 				label="Detail description"
 				extra="Plain text. Each line becomes a paragraph on the product page."
+				className={styles.lastFormItem}
 			>
 				<Input.TextArea
-					rows={6}
+					rows={5}
+					className={styles.textarea}
 					placeholder="Care notes, setup guidance, and anything else the product page should explain."
 					disabled={disabled}
 				/>
@@ -158,11 +162,11 @@ export function ProductSettingsColumn({
 }: SettingsColumnProps) {
 	const { message } = App.useApp();
 	return (
-		<div className={styles.settingsColumn}>
-			<Card title="Status">
+		<aside className={styles.settingsColumn} aria-label="Product settings">
+			<Card title="Status" className={styles.formCard}>
 				{/* No `htmlFor`: the target is a `role="radiogroup"` div, which is not
 				    labelable, so the group carries its own `aria-label`. */}
-				<Form.Item label="Status">
+				<Form.Item label="Status" className={styles.statusItem}>
 					<Segmented<EditableProductStatus>
 						block
 						aria-label="Status"
@@ -172,12 +176,19 @@ export function ProductSettingsColumn({
 						onChange={onStatusChange}
 					/>
 				</Form.Item>
-				<Text type="secondary">{STATUS_HELP[status]}</Text>
+				<div className={styles.statusNote} data-tone={status}>
+					<span className={styles.statusDot} aria-hidden="true" />
+					<Text type="secondary" className={styles.statusHelp}>
+						{STATUS_HELP[status]}
+					</Text>
+				</div>
 				{storefrontSlug !== undefined && (
 					<div className={styles.storefrontLink}>
 						<Button
 							type="link"
 							size="small"
+							className={styles.storefrontBtn}
+							icon={<ExportOutlined aria-hidden="true" />}
 							href={`/products/${storefrontSlug}`}
 							target="_blank"
 							rel="noopener noreferrer"
@@ -188,7 +199,7 @@ export function ProductSettingsColumn({
 				)}
 			</Card>
 
-			<Card title="Organization">
+			<Card title="Organization" className={styles.formCard}>
 				<Form.Item name="categoryId" label="Category">
 					<Select
 						allowClear
@@ -208,6 +219,7 @@ export function ProductSettingsColumn({
 					name="slug"
 					label="URL handle"
 					extra="Leave blank to derive it from the name."
+					className={styles.slugItem}
 					rules={[
 						{
 							validator: async (_, value: string) => {
@@ -226,12 +238,15 @@ export function ProductSettingsColumn({
 				>
 					<Input
 						prefix="/products/"
+						classNames={{ prefix: styles.slugPrefix }}
 						placeholder="blue-dream-shrimp"
 						disabled={disabled}
 					/>
 				</Form.Item>
 
 				<Button
+					size="small"
+					className={styles.deriveSlugBtn}
 					disabled={disabled}
 					onClick={() => {
 						// Fills the field from the title rather than submitting, so the
@@ -252,6 +267,6 @@ export function ProductSettingsColumn({
 					Use name as URL handle
 				</Button>
 			</Card>
-		</div>
+		</aside>
 	);
 }

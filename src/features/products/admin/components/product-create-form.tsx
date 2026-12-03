@@ -19,10 +19,12 @@ import {
 import type { EditableProductStatus } from "../model/product-status";
 import { useCatalogPermissions } from "../use-catalog-permissions";
 import { AdminCatalogTheme } from "./admin-catalog-theme";
+import { ProductEditorTheme } from "./product-editor-theme";
 import {
 	ProductInformationCard,
 	ProductSettingsColumn,
 } from "./product-form-sections";
+import { ProductSaveBar } from "./product-save-bar";
 import styles from "./product-form-page.module.css";
 
 const { Title, Text } = Typography;
@@ -147,82 +149,94 @@ export function ProductCreateForm() {
 
 	return (
 		<AdminCatalogTheme>
-			<section className={styles.page}>
-				<header className={styles.header}>
-					<Link className={styles.back} href={LISTING_PATH}>
-						<ArrowLeftOutlined aria-hidden="true" /> Products &amp; Variants
-					</Link>
-					<Title level={1} className={styles.title}>
-						Add product
-					</Title>
-					<Text type="secondary">
-						Create a product and configure its options before publishing.
-					</Text>
-					<Alert
-						className={styles.notice}
-						type="info"
-						showIcon
-						title="New products are saved as drafts. Add images and review your variants before making this product active."
-					/>
-				</header>
+			<ProductEditorTheme>
+				<section className={styles.page}>
+					<header className={styles.header}>
+						<Link className={styles.back} href={LISTING_PATH}>
+							<ArrowLeftOutlined aria-hidden="true" /> Products &amp; Variants
+						</Link>
+						<div className={styles.titleBlock}>
+							<Title level={1} className={styles.title}>
+								Add product
+							</Title>
+							<Text type="secondary" className={styles.subtitle}>
+								Create a product and configure its options before publishing.
+							</Text>
+						</div>
+						<Alert
+							className={styles.notice}
+							type="info"
+							showIcon
+							title="New products are saved as drafts. Add images and review your variants before making this product active."
+						/>
+					</header>
 
-				{saveState.status === "error" && (
-					<Alert
-						type="error"
-						showIcon
-						title="Couldn't create the product"
-						description={saveState.message}
-					/>
-				)}
+					{saveState.status === "error" && (
+						<Alert
+							type="error"
+							showIcon
+							title="Couldn't create the product"
+							description={saveState.message}
+						/>
+					)}
 
-				{/* `layout="vertical"` puts the label above the control, which is what
-				    the design does; `scrollToFirstError` moves focus to whichever
-				    required field is missing instead of leaving the user to hunt. */}
-				<Form<ProductFormValues>
-					form={form}
-					layout="vertical"
-					requiredMark
-					scrollToFirstError={{ focus: true }}
-					onFinish={(values) => void handleFinish(values)}
-				>
-					<div className={styles.columns}>
-						<div className={styles.mainColumn}>
-							<ProductInformationCard disabled={saving} />
+					{/* `layout="vertical"` puts the label above the control, which is what
+					    the design does; `scrollToFirstError` moves focus to whichever
+					    required field is missing instead of leaving the user to hunt. */}
+					<Form<ProductFormValues>
+						form={form}
+						layout="vertical"
+						requiredMark
+						scrollToFirstError={{ focus: true }}
+						onFinish={(values) => void handleFinish(values)}
+					>
+						<div className={styles.columns}>
+							<div className={styles.mainColumn}>
+								<ProductInformationCard disabled={saving} />
+							</div>
+
+							<ProductSettingsColumn
+								disabled={saving}
+								form={form}
+								status={status}
+								onStatusChange={setStatus}
+								categories={categories}
+								categoriesLoading={categoriesLoading}
+								categoriesFailed={categoriesFailed}
+								// No storefront page exists until the product is created.
+								onDeriveSlug={() => {
+									// `setFieldValue` fires no change event; the create form has no
+									// diff to recompute, so there is nothing to sync here.
+								}}
+							/>
 						</div>
 
-						<ProductSettingsColumn
-							disabled={saving}
-							form={form}
-							status={status}
-							onStatusChange={setStatus}
-							categories={categories}
-							categoriesLoading={categoriesLoading}
-							categoriesFailed={categoriesFailed}
-							// No storefront page exists until the product is created.
-							onDeriveSlug={() => {
-								// `setFieldValue` fires no change event; the create form has no
-								// diff to recompute, so there is nothing to sync here.
-							}}
-						/>
-					</div>
-
-					<footer className={styles.saveBar}>
-						<Text type="secondary" className={styles.saveStatus} aria-live="polite">
-							{saving
-								? "Saving…"
-								: saveState.status === "error"
-									? "New product · Not saved — see the error above"
-									: "New product · Not saved"}
-						</Text>
-						<Button href={LISTING_PATH} disabled={saving}>
-							Discard
-						</Button>
-						<Button type="primary" htmlType="submit" loading={saving}>
-							Save product
-						</Button>
-					</footer>
-				</Form>
-			</section>
+						<ProductSaveBar
+							tone={
+								saving
+									? "saving"
+									: saveState.status === "error"
+										? "error"
+										: "idle"
+							}
+							statusText={
+								saving
+									? "Saving…"
+									: saveState.status === "error"
+										? "New product · Not saved — see the error above"
+										: "New product · Not saved"
+							}
+						>
+							<Button href={LISTING_PATH} disabled={saving}>
+								Discard
+							</Button>
+							<Button type="primary" htmlType="submit" loading={saving}>
+								Save product
+							</Button>
+						</ProductSaveBar>
+					</Form>
+				</section>
+			</ProductEditorTheme>
 		</AdminCatalogTheme>
 	);
 }

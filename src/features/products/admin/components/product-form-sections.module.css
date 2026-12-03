@@ -1,4 +1,25 @@
-/* Layout for the two shared form sections. */
+/* Layout and typography hierarchy for the shared Product Information and
+   Settings sidebar sections. */
+
+.formCard :global(.ant-form-item) :global(.ant-form-item-label) > label {
+	font-weight: 600;
+}
+
+.formCard :global(.ant-form-item) :global(.ant-form-item-extra) {
+	margin-top: 6px;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--color-admin-panel-text-muted);
+}
+
+.textarea:global(.ant-input) {
+	padding-block: 10px;
+	line-height: 1.55;
+}
+
+.lastFormItem:global(.ant-form-item) {
+	margin-bottom: 0;
+}
 
 .settingsColumn {
 	display: flex;
@@ -7,9 +28,88 @@
 	min-width: 0;
 }
 
+.statusItem:global(.ant-form-item) {
+	margin-bottom: 12px;
+}
+
+.statusNote {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--color-admin-panel-surface-subtle);
+	border: 1px solid color-mix(in srgb, var(--color-admin-panel-border) 75%, transparent);
+}
+
+.statusDot {
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	flex-shrink: 0;
+	margin-top: 5px;
+	background: var(--color-admin-panel-text-muted);
+}
+
+.statusNote[data-tone="DRAFT"] .statusDot {
+	background: var(--color-admin-status-warning-text);
+}
+
+.statusNote[data-tone="ACTIVE"] .statusDot {
+	background: var(--color-brand-deep-teal);
+}
+
+.statusNote[data-tone="INACTIVE"] .statusDot {
+	background: var(--color-admin-panel-text-muted);
+}
+
+.statusHelp:global(.ant-typography) {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--color-text-body);
+}
+
 /* The storefront link sits under the status helper copy as its own quiet row,
    not inline with it — a link inside a sentence makes the sentence the click
    target. */
 .storefrontLink {
-	margin-top: 8px;
+	margin-top: 12px;
+}
+
+.storefrontBtn:global(.ant-btn) {
+	padding-inline: 0;
+	height: auto;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.slugItem:global(.ant-form-item) {
+	margin-bottom: 12px;
+}
+
+.slugPrefix {
+	color: var(--color-admin-panel-text-muted);
+	font-size: 12.5px;
+	line-height: 1;
+	padding-inline-end: 8px;
+	margin-inline-end: 4px;
+	border-inline-end: 1px solid var(--color-admin-panel-border);
+	user-select: none;
+}
+
+.deriveSlugBtn:global(.ant-btn) {
+	height: 32px;
+	padding-inline: 12px;
+	border-radius: 8px;
+	font-size: 12.5px;
+	font-weight: 500;
+	color: var(--color-brand-deep-teal);
+	background: var(--color-admin-panel-surface-subtle);
+	border-color: var(--color-admin-panel-border);
+}
+
+.deriveSlugBtn:global(.ant-btn):not(:disabled):hover {
+	color: var(--color-brand-dark-teal);
+	background: var(--color-admin-avatar-surface);
+	border-color: color-mix(in srgb, var(--color-brand-deep-teal) 35%, transparent);
 }

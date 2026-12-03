@@ -2,6 +2,9 @@
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
+	width: 100%;
+	max-width: 1200px;
+	margin-inline: auto;
 }
 
 .header {
@@ -17,6 +20,7 @@
 	align-self: flex-start;
 	padding-inline: 0;
 	font-size: 13px;
+	font-weight: 500;
 	height: auto;
 }
 
@@ -24,27 +28,39 @@
 .titleRow {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
+}
+
+.titleBlock {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
 }
 
 .title:global(.ant-typography) {
 	margin: 0;
 	color: var(--color-admin-panel-text-strong);
-	font-size: 34px;
-	line-height: 42px;
+	font-size: 28px;
+	line-height: 36px;
 	font-weight: 700;
-	letter-spacing: -0.85px;
+	letter-spacing: -0.02em;
+}
+
+.subtitle:global(.ant-typography) {
+	font-size: 14px;
+	line-height: 20px;
 }
 
 /* The design's draft notice is a pale blue band. `colorInfoBg` / `colorInfoBorder`
    / `colorInfo` are set on the scoped ConfigProvider in `AdminCatalogTheme`
-   instead of here, because those are exactly the tokens this needed — see the
-   `Alert` entry there. Only geometry stays local, since no token carries it. */
+   instead of here, because those are exactly the tokens this needed. */
 .notice:global(.ant-alert) {
 	margin-top: 8px;
-	border-radius: 6px;
+	border-radius: 10px;
+	padding: 10px 14px;
 }
 
 .notice :global(.ant-alert-title) {
@@ -52,17 +68,16 @@
 	line-height: 18.2px;
 }
 
-/* Main column flexes, settings column is the design's fixed 316px; below `lg`
-   they stack rather than squeezing the settings column to nothing. */
+/* Balanced ~74% / 26% two-column layout with 24px gap; narrows slightly to
+   ~72% / 28% on compact desktops and stacks below `lg`. */
 .columns {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 316px;
-	gap: 20px;
+	grid-template-columns: minmax(0, 74fr) minmax(260px, 26fr);
+	gap: 24px;
 	align-items: start;
 }
 
-.mainColumn,
-.settingsColumn {
+.mainColumn {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
@@ -70,27 +85,72 @@
 }
 
 .saveBar {
-	position: sticky;
-	bottom: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 24px;
+	padding: 12px 20px;
+	background: var(--color-surface-white);
+	border: 1px solid var(--color-admin-panel-border);
+	border-radius: 12px;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.saveStatusGroup {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.saveDot {
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	flex-shrink: 0;
+	background: var(--color-admin-panel-text-muted);
+}
+
+.saveDot[data-tone="dirty"] {
+	background: var(--color-admin-status-warning-text);
+}
+
+.saveDot[data-tone="saving"] {
+	background: var(--color-brand-teal);
+}
+
+.saveDot[data-tone="saved"] {
+	background: var(--color-brand-deep-teal);
+}
+
+.saveDot[data-tone="error"] {
+	background: var(--color-danger);
+}
+
+.saveStatus:global(.ant-typography) {
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--color-admin-panel-text-muted);
+}
+
+.saveActions {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	margin-top: 24px;
-	padding: 16px 0;
-	background: var(--color-surface-white);
-	border-top: 1px solid var(--color-admin-panel-border);
-}
-
-.saveStatus {
-	margin-inline-end: auto;
+	flex-shrink: 0;
 }
 
 /* Archive and Delete: set apart from the save bar so a destructive action is
    never adjacent to the one the user is meant to press. */
-/* Surface, border and radius come from the themed `Card`; this only adds the
-   vertical rhythm the page uses between sections. */
 .dangerZone:global(.ant-card) {
-	margin-top: 24px;
+	margin-top: 20px;
+}
+
+.dangerList {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
 
 .dangerRow {
@@ -98,6 +158,11 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
+}
+
+.dangerRow + .dangerRow {
+	padding-top: 16px;
+	border-top: 1px solid color-mix(in srgb, var(--color-admin-panel-border) 55%, transparent);
 }
 
 .dangerText {
@@ -112,18 +177,49 @@
 	line-height: 16.8px;
 }
 
+@media (max-width: 1180px) and (min-width: 1024px) {
+	.columns {
+		grid-template-columns: minmax(0, 72fr) minmax(250px, 28fr);
+		gap: 20px;
+	}
+}
+
 @media (max-width: 1023px) {
 	.columns {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.title:global(.ant-typography) {
-		font-size: 26px;
-		line-height: 34px;
+		gap: 20px;
 	}
 
 	.dangerRow {
 		flex-direction: column;
 		align-items: flex-start;
+	}
+}
+
+@media (max-width: 639px) {
+	.page {
+		gap: 20px;
+	}
+
+	.title:global(.ant-typography) {
+		font-size: 24px;
+		line-height: 32px;
+	}
+
+	.saveBar {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+		padding: 12px 16px;
+	}
+
+	.saveActions {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		gap: 8px;
+	}
+
+	.saveActions :global(.ant-btn) {
+		width: 100%;
 	}
 }

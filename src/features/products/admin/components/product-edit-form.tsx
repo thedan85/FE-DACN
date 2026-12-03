@@ -26,11 +26,13 @@ import type { EditableProductStatus } from "../model/product-status";
 import { toVariantRows, type VariantRow } from "../model/variants";
 import { useCatalogPermissions } from "../use-catalog-permissions";
 import { ProductAttributesCard } from "./product-attributes-card";
+import { ProductEditorTheme } from "./product-editor-theme";
 import {
 	ProductInformationCard,
 	ProductSettingsColumn,
 } from "./product-form-sections";
 import { ProductMediaCard } from "./product-media-card";
+import { ProductSaveBar, type SaveBarTone } from "./product-save-bar";
 import { VariantsCard } from "./variants-card";
 import styles from "./product-form-page.module.css";
 
@@ -334,40 +336,52 @@ export function ProductEditForm({ detail }: ProductEditFormProps) {
 		}
 	};
 
+	const saveTone: SaveBarTone =
+		deleting || saving
+			? "saving"
+			: saveState.status === "error"
+				? "error"
+				: dirty
+					? "dirty"
+					: saveState.status === "saved"
+						? "saved"
+						: "idle";
+
 	return (
-		<section className={styles.page}>
-			<header className={styles.header}>
-				<Button
-					type="link"
-					className={styles.back}
-					icon={<ArrowLeftOutlined />}
-					onClick={() => navigateAway(() => router.push(LISTING_PATH))}
-				>
-					Products &amp; Variants
-				</Button>
-
-				<div className={styles.titleRow}>
-					<div>
-						<Title level={1} className={styles.title}>
-							Edit product
-						</Title>
-						<Text type="secondary">
-							{product.name}
-							{firstVariantSku !== null && ` · ${firstVariantSku}`}
-							{updated !== null && ` · Last updated ${updated}`}
-						</Text>
-					</div>
-
+		<ProductEditorTheme>
+			<section className={styles.page}>
+				<header className={styles.header}>
 					<Button
-						href={`/products/${product.slug}`}
-						target="_blank"
-						rel="noopener noreferrer"
-						icon={<ExportOutlined />}
+						type="link"
+						className={styles.back}
+						icon={<ArrowLeftOutlined />}
+						onClick={() => navigateAway(() => router.push(LISTING_PATH))}
 					>
-						Preview
+						Products &amp; Variants
 					</Button>
-				</div>
-			</header>
+
+					<div className={styles.titleRow}>
+						<div className={styles.titleBlock}>
+							<Title level={1} className={styles.title}>
+								Edit product
+							</Title>
+							<Text type="secondary" className={styles.subtitle}>
+								{product.name}
+								{firstVariantSku !== null && ` · ${firstVariantSku}`}
+								{updated !== null && ` · Last updated ${updated}`}
+							</Text>
+						</div>
+
+						<Button
+							href={`/products/${product.slug}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							icon={<ExportOutlined />}
+						>
+							Preview
+						</Button>
+					</div>
+				</header>
 
 			{saveState.status === "error" && (
 				<Alert
@@ -475,57 +489,59 @@ export function ProductEditForm({ detail }: ProductEditFormProps) {
 				    product from sale, the other ends it. */}
 				{(mayUpdate || mayDelete) && (
 					<Card title="Product actions" className={styles.dangerZone}>
-						{mayUpdate && (
-							<div className={styles.dangerRow}>
-								<div className={styles.dangerText}>
-									<Text strong>Archive this product</Text>
-									<Text type="secondary" className={styles.dangerHelp}>
-										{product.status === "INACTIVE"
-											? "This product is already archived."
-											: "Hides it from the storefront but keeps it for later reuse. Reversible."}
-									</Text>
-								</div>
-								<Button
-									disabled={busy || product.status === "INACTIVE"}
-									loading={saving}
-									onClick={() => void handleArchive()}
-								>
-									Archive
-								</Button>
-							</div>
-						)}
-
-						{mayDelete && (
-							<div className={styles.dangerRow}>
-								<div className={styles.dangerText}>
-									<Text strong>Delete this product</Text>
-									<Text type="secondary" className={styles.dangerHelp}>
-										Removes it from every listing and from the storefront.
-										Cannot be undone from the portal.
-									</Text>
-								</div>
-								<Popconfirm
-									title={`Delete "${product.name}"?`}
-									description="The product is removed from the storefront and every listing. This cannot be undone from the portal."
-									okText="Delete product"
-									okButtonProps={{ danger: true }}
-									cancelText="Cancel"
-									onConfirm={() => void handleDelete()}
-									disabled={busy}
-								>
-									<Button danger disabled={busy} loading={deleting}>
-										Delete
+						<div className={styles.dangerList}>
+							{mayUpdate && (
+								<div className={styles.dangerRow}>
+									<div className={styles.dangerText}>
+										<Text strong>Archive this product</Text>
+										<Text type="secondary" className={styles.dangerHelp}>
+											{product.status === "INACTIVE"
+												? "This product is already archived."
+												: "Hides it from the storefront but keeps it for later reuse. Reversible."}
+										</Text>
+									</div>
+									<Button
+										disabled={busy || product.status === "INACTIVE"}
+										loading={saving}
+										onClick={() => void handleArchive()}
+									>
+										Archive
 									</Button>
-								</Popconfirm>
-							</div>
-						)}
+								</div>
+							)}
+
+							{mayDelete && (
+								<div className={styles.dangerRow}>
+									<div className={styles.dangerText}>
+										<Text strong>Delete this product</Text>
+										<Text type="secondary" className={styles.dangerHelp}>
+											Removes it from every listing and from the storefront.
+											Cannot be undone from the portal.
+										</Text>
+									</div>
+									<Popconfirm
+										title={`Delete "${product.name}"?`}
+										description="The product is removed from the storefront and every listing. This cannot be undone from the portal."
+										okText="Delete product"
+										okButtonProps={{ danger: true }}
+										cancelText="Cancel"
+										onConfirm={() => void handleDelete()}
+										disabled={busy}
+									>
+										<Button danger disabled={busy} loading={deleting}>
+											Delete
+										</Button>
+									</Popconfirm>
+								</div>
+							)}
+						</div>
 					</Card>
 				)}
 
-				<footer className={styles.saveBar}>
-					<Text type="secondary" className={styles.saveStatus} aria-live="polite">
-						{saveStatusText()}
-					</Text>
+				<ProductSaveBar
+					tone={saveTone}
+					statusText={saveStatusText()}
+				>
 					<Button
 						disabled={busy}
 						onClick={() => navigateAway(() => router.push(LISTING_PATH))}
@@ -542,9 +558,10 @@ export function ProductEditForm({ detail }: ProductEditFormProps) {
 							Save changes
 						</Button>
 					)}
-				</footer>
+				</ProductSaveBar>
 			</Form>
 		</section>
+		</ProductEditorTheme>
 	);
 }
 
