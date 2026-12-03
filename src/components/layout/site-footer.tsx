@@ -18,18 +18,7 @@ const footerColumns = [
 		title: "Company",
 		links: [
 			{ label: "About Us", href: "/about" },
-			{ label: "Careers", href: "/careers" },
-			{ label: "Contact", href: "/contact" },
-			{ label: "Blog", href: "/blog" },
-		],
-	},
-	{
-		title: "Community",
-		links: [
-			{ label: "Forum", href: "/community/forum" },
-			{ label: "Gallery", href: "/community/gallery" },
-			{ label: "Events", href: "/community/events" },
-			{ label: "Support", href: "/support" },
+			{ label: "FAQ", href: "/faq" },
 		],
 	},
 	{
@@ -37,7 +26,6 @@ const footerColumns = [
 		links: [
 			{ label: "Privacy Policy", href: "/privacy" },
 			{ label: "Terms of Service", href: "/terms" },
-			{ label: "Returns", href: "/returns" },
 		],
 	},
 ];

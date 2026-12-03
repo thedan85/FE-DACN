@@ -145,7 +145,7 @@ export function LoginRequiredDialog({
 			variant="info"
 			icon={<LockOutlined />}
 			title="Login Required"
-			description="Please sign in to continue with this action and manage live aquarium orders."
+			description="Sign in to view your cart and continue shopping."
 			showCloseButton
 			onClose={onClose}
 			actions={[

@@ -19,6 +19,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { withReturnTo } from "@/features/auth/storefront/model/redirect";
 import { effectiveStock } from "@/features/stock/model/effective-stock";
 import { stockInterestKey, useStockSnapshots } from "@/features/stock/use-stock-snapshots";
 import { formatVndPrice } from "@/features/products/storefront/model/product-format";
@@ -113,11 +114,22 @@ export function CartView() {
 				<EmptyState
 					className={styles.stateCard}
 					title="Sign in to view your cart"
-					description="Your cart is tied to your account. Sign in to keep shopping where you left off."
+					description="Your cart is saved to your account. Sign in to see your items, or create an account to start one."
 					action={
-						<Button type="primary" href="/login">
-							Log In
-						</Button>
+						<div className={styles.gateActions}>
+							<Button
+								type="primary"
+								href={withReturnTo("/login", "/cart")}
+							>
+								Log In
+							</Button>
+							<Button href={withReturnTo("/register", "/cart")}>
+								Create Account
+							</Button>
+							<Link className={styles.gateLink} href="/products">
+								Continue shopping
+							</Link>
+						</div>
 					}
 				/>
 			</CartFrame>

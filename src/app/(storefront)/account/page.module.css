@@ -197,7 +197,7 @@
 }
 
 .changePassword:hover {
-	color: var(--color-brand-aqua);
+	color: var(--color-brand-dark-teal);
 	text-decoration: underline;
 }
 

@@ -5,6 +5,7 @@ import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { Divider } from "@/components/auth/auth-controls";
 import { getAuthErrorMessage, loginWithGoogle } from "@/features/auth/api/auth.api";
+import { safeReturnPath } from "@/features/auth/storefront/model/redirect";
 import { setAccessToken } from "@/features/auth/session";
 import { getPublicEnv } from "@/lib/env";
 import { useAuthStore } from "@/stores/auth-store";
@@ -31,6 +32,8 @@ type Props = {
 	text: "signin_with" | "signup_with";
 	onError: (message: string) => void;
 	disabled?: boolean;
+	/** Same-origin page to open after sign-in. */
+	returnTo?: string;
 };
 
 export function GoogleAuthOption(props: Props) {
@@ -46,6 +49,7 @@ function GoogleAuthOptionInner({
 	text,
 	onError,
 	disabled = false,
+	returnTo,
 }: Props & { clientId: string }) {
 	const router = useRouter();
 	const buttonRef = useRef<HTMLDivElement>(null);
@@ -73,7 +77,7 @@ function GoogleAuthOptionInner({
 			setAccessToken(data.accessToken);
 			useAuthStore.getState().setUser(data.user);
 
-			router.replace("/");
+			router.replace(safeReturnPath(returnTo));
 		} catch (error) {
 			onError(getAuthErrorMessage(error));
 		} finally {

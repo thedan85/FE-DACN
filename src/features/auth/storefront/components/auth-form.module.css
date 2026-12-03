@@ -43,6 +43,11 @@
 	cursor: pointer;
 }
 
+.terms a {
+	color: var(--color-brand-deep-teal);
+	text-decoration: underline;
+}
+
 .checkbox {
 	width: 16px;
 	height: 16px;

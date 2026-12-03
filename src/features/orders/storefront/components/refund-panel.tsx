@@ -105,7 +105,7 @@ export function RefundPanel({ order, onUpdated }: RefundPanelProps) {
 				<p className={styles.meta}>
 					Decided {formatDate(refund.decidedAt) ?? "date unavailable"}.
 				</p>
-				<Link href="/contact" className={styles.contactLink}>
+				<Link href="/faq" className={styles.contactLink}>
 					Contact support
 				</Link>
 			</section>

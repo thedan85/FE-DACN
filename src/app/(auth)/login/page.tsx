@@ -7,15 +7,18 @@ export const metadata: Metadata = {
 	title: "Sign In",
 };
 
-export default function LoginPage() {
+export default async function LoginPage(props: PageProps<"/login">) {
+	const params = await props.searchParams;
+	const returnTo = typeof params.next === "string" ? params.next : undefined;
+
 	return (
-		<AuthenticatedRedirect>
+		<AuthenticatedRedirect returnTo={returnTo}>
 			<AuthLayout
 				eyebrow="AQUARIUM STORE"
 				headline="Modern care for living water."
 				description="A calm, focused entry point for your aquascaping and livestock workflow."
 			>
-				<LoginForm />
+				<LoginForm returnTo={returnTo} />
 			</AuthLayout>
 		</AuthenticatedRedirect>
 	);

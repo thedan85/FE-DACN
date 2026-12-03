@@ -8,6 +8,7 @@ import type { VariantDetail } from "../../types";
 import { ProductPurchasePanel } from "./product-purchase-panel";
 
 vi.mock("@/features/cart/api/cart.api", () => ({ addToCart: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/products/guppy" }));
 
 const variant: VariantDetail = {
 	variantId: "VAR_1",
@@ -66,6 +67,19 @@ describe("ProductPurchasePanel live availability", () => {
 		expect(addButton().disabled).toBe(false);
 		fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
 		expect(screen.getByText("2")).toBeTruthy();
+	});
+
+	it("returns an anonymous shopper to this product after sign-in", () => {
+		useAuthStore.setState({ status: "anonymous", user: null });
+		render(<App><ProductPurchasePanel variant={variant} effectiveStock={5} /></App>);
+		fireEvent.click(addButton());
+
+		expect(
+			screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
+		).toBe("/login?next=%2Fproducts%2Fguppy");
+		expect(
+			screen.getByRole("link", { name: "create an account" }).getAttribute("href"),
+		).toBe("/register?next=%2Fproducts%2Fguppy");
 	});
 
 	it("does not let the stepper exceed effective live stock", () => {

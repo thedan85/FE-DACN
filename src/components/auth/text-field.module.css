@@ -32,7 +32,7 @@
 }
 
 .input:focus {
-	border-color: var(--color-brand-teal);
+	border-color: var(--color-brand-deep-teal);
 }
 
 .inputError {

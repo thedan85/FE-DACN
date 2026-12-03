@@ -8,6 +8,7 @@ import { App, Button, Drawer } from "antd";
 import { MenuOutlined, ShoppingOutlined } from "@ant-design/icons";
 import { LoginRequiredDialog, LogoutDialog } from "@/components/dialogs/store-dialogs";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { withReturnTo } from "@/features/auth/storefront/model/redirect";
 import { getInitials } from "@/lib/utils/initials";
 import { useAuthStore } from "@/stores/auth-store";
 import styles from "./site-header.module.css";
@@ -129,14 +130,17 @@ export function SiteHeader() {
 
 						{status === "anonymous" && (
 							<div className={styles.authLinks}>
-								<Link href="/login" className={styles.loginLink}>
+								<Link
+									href={withReturnTo("/login", pathname)}
+									className={styles.loginLink}
+								>
 									Log In
 								</Link>
 
 								<Button
 									type="primary"
 									className={styles.signupButton}
-									href="/register"
+									href={withReturnTo("/register", pathname)}
 								>
 									Sign Up
 								</Button>
@@ -214,7 +218,7 @@ export function SiteHeader() {
 					{status === "anonymous" && (
 						<>
 							<Link
-								href="/login"
+								href={withReturnTo("/login", pathname)}
 								className={styles.mobileNavLink}
 								onClick={closeMobileMenu}
 							>
@@ -222,7 +226,7 @@ export function SiteHeader() {
 							</Link>
 
 							<Link
-								href="/register"
+								href={withReturnTo("/register", pathname)}
 								className={styles.mobileNavLink}
 								onClick={closeMobileMenu}
 							>
@@ -244,7 +248,7 @@ export function SiteHeader() {
 				onClose={() => setLoginRequiredOpen(false)}
 				onSignIn={() => {
 					setLoginRequiredOpen(false);
-					router.push("/login");
+					router.push(withReturnTo("/login", "/cart"));
 				}}
 			/>
 		</>

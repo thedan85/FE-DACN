@@ -78,7 +78,7 @@ it("hides the request after rejection", () => {
 	expect(screen.queryByRole("button", { name: "Request refund" })).toBeNull();
 	expect(screen.getByText(/refund request was rejected/i)).toBeTruthy();
 	expect(screen.getByText(/2 Dec 2026/)).toBeTruthy();
-	expect(screen.getByRole("link", { name: "Contact support" }).getAttribute("href")).toBe("/contact");
+	expect(screen.getByRole("link", { name: "Contact support" }).getAttribute("href")).toBe("/faq");
 });
 
 it("shows the reason and requested date for a pending request", () => {

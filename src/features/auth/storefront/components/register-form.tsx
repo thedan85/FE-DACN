@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api/client";
 import { getAuthErrorMessage, register } from "../../api/auth.api";
 import { setAccessToken } from "../../session";
 import { useAuthStore } from "@/stores/auth-store";
+import { safeReturnPath } from "../model/redirect";
 import { validateEmail, validateRequired } from "../../model/validation";
 import styles from "./auth-form.module.css";
 
@@ -23,7 +24,12 @@ type RegisterFieldErrors = {
 	confirmPassword?: string;
 };
 
-export function RegisterForm() {
+type RegisterFormProps = {
+	/** Same-origin page to open after registration. */
+	returnTo?: string;
+};
+
+export function RegisterForm({ returnTo }: RegisterFormProps) {
 	const router = useRouter();
 	const [agreed, setAgreed] = useState(false);
 	const [pending, setPending] = useState(false);
@@ -98,7 +104,7 @@ export function RegisterForm() {
 			setAccessToken(data.accessToken);
 			useAuthStore.setState({ user: data.user, status: "authenticated" });
 
-			router.replace("/");
+			router.replace(safeReturnPath(returnTo));
 		} catch (submitError) {
 			if (submitError instanceof ApiError && submitError.status === 409) {
 				setFieldErrors({
@@ -232,7 +238,8 @@ export function RegisterForm() {
 					className={styles.checkbox}
 				/>
 				<span>
-					I agree to the Terms of Service and Privacy Policy
+					I agree to the <Link href="/terms">Terms of Service</Link> and{" "}
+					<Link href="/privacy">Privacy Policy</Link>
 				</span>
 			</label>
 

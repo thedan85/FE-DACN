@@ -138,7 +138,7 @@ p {
 
 .eyebrow {
 	margin: 0;
-	color: var(--color-brand-aqua);
+	color: var(--color-brand-deep-teal);
 	font-size: var(--font-size-eyebrow);
 	line-height: var(--line-height-eyebrow);
 	font-weight: 700;

@@ -4,10 +4,13 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { isCompanyAccount } from "@/features/auth/model/access";
+import { safeReturnPath } from "@/features/auth/storefront/model/redirect";
 import { useAuthStore } from "@/stores/auth-store";
 
 type AuthenticatedRedirectProps = {
 	children: ReactNode;
+	/** Same-origin page to open after sign-in. */
+	returnTo?: string;
 };
 
 /**
@@ -18,7 +21,10 @@ type AuthenticatedRedirectProps = {
  * rendering nothing until it resolves avoids showing the form to a user who
  * is already signed in.
  */
-export function AuthenticatedRedirect({ children }: AuthenticatedRedirectProps) {
+export function AuthenticatedRedirect({
+	children,
+	returnTo,
+}: AuthenticatedRedirectProps) {
 	const router = useRouter();
 	const status = useAuthStore((state) => state.status);
 	const user = useAuthStore((state) => state.user);
@@ -28,7 +34,9 @@ export function AuthenticatedRedirect({ children }: AuthenticatedRedirectProps) 
 		void hydrate();
 	}, [hydrate]);
 
-	const destination = isCompanyAccount(user) ? "/admin/dashboard" : "/";
+	const destination = isCompanyAccount(user)
+		? "/admin/dashboard"
+		: safeReturnPath(returnTo);
 
 	useEffect(() => {
 		if (status === "authenticated") {

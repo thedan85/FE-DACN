@@ -65,7 +65,8 @@ export default function Page() {
 					</div>
 
 					<div className={styles.categoryGrid}>
-						<article
+						<Link
+							href="/products?category=livestock"
 							className={`${styles.categoryCard} ${styles.livestock} ${styles.reveal}`}
 							data-reveal
 						>
@@ -74,8 +75,9 @@ export default function Page() {
 								<h3>Livestock</h3>
 								<p>Fish, shrimp, snails &amp; plants</p>
 							</div>
-						</article>
-						<article
+						</Link>
+						<Link
+							href="/products?category=consumables"
 							className={`${styles.categoryCard} ${styles.consumables} ${styles.reveal}`}
 							data-reveal
 						>
@@ -84,8 +86,9 @@ export default function Page() {
 								<h3>Consumables</h3>
 								<p>Food, fertilizers &amp; medications for daily care</p>
 							</div>
-						</article>
-						<article
+						</Link>
+						<Link
+							href="/products?category=equipments"
 							className={`${styles.categoryCard} ${styles.equipment} ${styles.reveal}`}
 							data-reveal
 						>
@@ -94,7 +97,7 @@ export default function Page() {
 								<h3>Equipment</h3>
 								<p>Filters, lights, tanks &amp; tools for every setup</p>
 							</div>
-						</article>
+						</Link>
 					</div>
 				</div>
 			</section>

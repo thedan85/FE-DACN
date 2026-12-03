@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import { getAuthErrorMessage, login } from "../../api/auth.api";
 import { setAccessToken } from "../../session";
 import { useAuthStore } from "@/stores/auth-store";
+import { safeReturnPath } from "../model/redirect";
 import { validateEmail, validateRequired } from "../../model/validation";
 import styles from "./auth-form.module.css";
 
@@ -19,7 +20,12 @@ type LoginFieldErrors = {
 	password?: string;
 };
 
-export function LoginForm() {
+type LoginFormProps = {
+	/** Same-origin page to open after sign-in. */
+	returnTo?: string;
+};
+
+export function LoginForm({ returnTo }: LoginFormProps) {
 	const router = useRouter();
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -60,7 +66,7 @@ export function LoginForm() {
 			setAccessToken(data.accessToken);
 			useAuthStore.setState({ user: data.user, status: "authenticated" });
 
-			router.replace("/");
+			router.replace(safeReturnPath(returnTo));
 		} catch (submitError) {
 			if (submitError instanceof ApiError && submitError.status === 404) {
 				setFieldErrors({ email: "The account does not exist" });
@@ -137,7 +143,11 @@ export function LoginForm() {
 				{pending ? "Signing in..." : "Sign In"}
 			</PrimaryButton>
 
-			<GoogleAuthOption text="signin_with" onError={setError} />
+			<GoogleAuthOption
+				text="signin_with"
+				onError={setError}
+				returnTo={returnTo}
+			/>
 
 			<p className={styles.footer}>
 				Don&apos;t have an account?{" "}

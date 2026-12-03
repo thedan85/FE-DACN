@@ -60,6 +60,10 @@ export function AdminTheme({ children }: { children: ReactNode }) {
 			theme={{
 				token: {
 					colorPrimary: designTokens.colors.brandDeepTeal,
+					// The generated light tints from a deep primary are grey; supply the
+					// teal steps antd uses for filled buttons and selected rows.
+					colorPrimaryBg: designTokens.colors.primarySurface,
+					colorPrimaryBgHover: designTokens.colors.primarySurfaceHover,
 					// The design's primary hover is `#1A5650`, the same hex the sidebar
 					// uses for its active row — referenced rather than re-declared, the
 					// way `StatusPill` borrows `avatarSurface` for Active.
