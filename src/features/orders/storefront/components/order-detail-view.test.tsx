@@ -75,7 +75,8 @@ it("shows the persisted deadline with totals, navigation, and Pay Now without li
 	expect(screen.getAllByText(/10[.,]000/).length).toBeGreaterThan(0);
 	expect(screen.getByRole("link", { name: /Back to My Orders/ }).getAttribute("href")).toBe("/account/orders");
 	expect(screen.getByRole("button", { name: "Pay Now" })).toBeTruthy();
-	expect(screen.getByText("Chờ thanh toán")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expect(String(fetch.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/orders/ORD_1");
 });
@@ -146,7 +147,8 @@ it("shows the real Pay Now pause envelope without navigating or changing authori
 	}), { status: 409 }));
 	fireEvent.click(payNow);
 	expect(await screen.findByText("online payment is temporarily unavailable")).toBeTruthy();
-	expect(screen.getByText("Chờ thanh toán")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(screen.getByText(/Payment deadline:/)).toBeTruthy();
 	expect(screen.getByRole("link", { name: /Back to My Orders/ })).toBeTruthy();
 	expect(fetch).toHaveBeenCalledTimes(2);
@@ -163,7 +165,8 @@ it.each([
 	expect(await screen.findByText(copy)).toBeTruthy();
 	expect(screen.queryByText(/Payment deadline:/)).toBeNull();
 	expect(screen.queryByRole("button", { name: "Pay Now" })).toBeNull();
-	expect(screen.getByText("Chờ thanh toán")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(fetch).toHaveBeenCalledTimes(1);
 });
 

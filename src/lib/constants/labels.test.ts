@@ -4,9 +4,14 @@ import { PaymentMethodSchema } from "@/lib/api/schema";
 
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "./labels";
 
-it("labels confirmed and pending payments in Vietnamese", () => {
-	expect(PAYMENT_STATUS_LABELS.CONFIRMED).toBe("Đã thanh toán");
-	expect(PAYMENT_STATUS_LABELS.PENDING).toBe("Chờ thanh toán");
+it("labels all payment statuses in English", () => {
+	expect(PAYMENT_STATUS_LABELS).toEqual({
+		PENDING: "Pending",
+		CONFIRMED: "Paid",
+		FAILED: "Failed",
+		REFUNDED: "Refunded",
+		REFUND_REQUIRED: "Refund required",
+	});
 });
 
 describe("payment method labels", () => {

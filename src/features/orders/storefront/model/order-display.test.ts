@@ -13,9 +13,9 @@ import {
 	paymentMethodLabel,
 } from "./order-display";
 
-it("uses the shared Vietnamese payment status labels", () => {
-	expect(PAYMENT_STATUS_COPY.PENDING).toBe("Chờ thanh toán");
-	expect(PAYMENT_STATUS_COPY.CONFIRMED).toBe("Đã thanh toán");
+it("uses the shared English payment status labels", () => {
+	expect(PAYMENT_STATUS_COPY.PENDING).toBe("Pending");
+	expect(PAYMENT_STATUS_COPY.CONFIRMED).toBe("Paid");
 });
 
 function order(facts = {}) {
