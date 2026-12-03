@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.unstubAllEnvs();
@@ -96,6 +97,31 @@ it("refreshes shipment details after the inbox revision changes", async () => {
 	expect(await screen.findByText("Your order has been delivered")).toBeTruthy();
 	await screen.findByRole("button", { name: "Write review for Guppy" });
 	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it("polls active order details while the customer page is open", async () => {
+	vi.useFakeTimers();
+	const fetch = mount({ status: "CONFIRMED" });
+	await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+	expect(screen.getByText("Your order is being prepared")).toBeTruthy();
+	fetch.mockResolvedValueOnce(response({ ...order, status: "SHIPPING" }));
+
+	await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+
+	expect(fetch).toHaveBeenCalledTimes(2);
+	expect(screen.getByText("Your order is on its way")).toBeTruthy();
+});
+
+it("shows the shipping step after the customer inbox receives a shipment update", async () => {
+	const fetch = mount({ status: "CONFIRMED" });
+	expect(await screen.findByText("Your order is being prepared")).toBeTruthy();
+	fetch.mockResolvedValueOnce(response({ ...order, status: "SHIPPING" }));
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+
+	expect(await screen.findByText("Your order is on its way")).toBeTruthy();
+	const timeline = screen.getByRole("list", { name: "Delivery progress" });
+	expect(within(timeline).getByText("Shipped").closest("li")?.getAttribute("aria-current")).toBe("step");
 });
 
 it.each(["REFUND_REQUESTED", "REFUNDED"])(
