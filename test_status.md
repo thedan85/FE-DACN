@@ -446,3 +446,130 @@ Severity: P2 (stale UI, potential action on revoked authority until the first 40
 - **ADD-08 severity** depends on whether a user pastes and submits without inspecting the field; the mechanism is certain regardless.
 
 No fixes were implemented. Awaiting approval before touching any file.
+
+---
+
+## 8. Re-verification after fixes — 2026-11-19
+
+**Build under test:** `next start` on `http://localhost:3000`, production build written at 14:19 (server started 14:22). The build was confirmed to contain the fixes by finding the new `8–72 bytes` password message in `.next/static/chunks`. Backend `http://localhost:8080` was the shared dev instance.
+
+**Session:** one login as `swagger.admin@example.com` on `/admin/login`, then the same tab for every check. Chrome's origin zoom was 75%, so viewport widths were emulated at `target × 0.75` (768 → 576, 390 → 293) and every measurement was taken from `window.innerWidth` in CSS pixels.
+
+**Verdicts**
+
+| ID | Verdict | Short evidence |
+|---|---|---|
+| ADD-08 | **Pass** | 7 chars → field error; 10 chars → no error; 129 chars → error, value stays 129, no `maxlength` |
+| ADD-13 | **Pass** | 256 chars → `Address must be 255 characters or fewer.`, value stays 256, no `maxlength` |
+| RA-02 | **Pass** | `1abc`, `a b`, `a-b`, `a` → field errors; 51 chars → `Code must be 2–50 characters.`, value stays 51 |
+| RA-06 | **Pass** | Name 256 → `Use at most 255 characters.`; description 2001 → `Use at most 2000 characters.`; values preserved |
+| DEL-03 | **Pass** | While a DELETE is held: Keep user `disabled=true`, zero close controls, Escape ignored, second confirm sends no second request, zero DELETE requests left the browser |
+| LIST-09 | **Still fails** (out of scope) | Every query change still uses `router.replace`; `history.length` stays 11 across a tab change |
+| UI-05 | **Still fails** (out of scope), improved | Sidebar becomes a drawer and the document no longer overflows; the users table still forces horizontal scrolling inside `<main>` at 768 and 390 |
+| UI-01 | **Not reproduced in production** (sheet kept Fail) | Users list/create, roles list/create and a filter change were console-clean; the dev-only warning was not re-checked |
+| INT-04 | **Fail — bug reproduced** | Throwaway employee: 200 → 401 while locked → **200 again after unlock**; refresh cookie stays 401; fresh login 200 |
+
+### ADD-08 — password length
+
+- `Abc1234` (7 chars) → `Password must be 8–72 bytes (about 72 characters, fewer if it has accented or non-Latin characters).`
+- `Abc1234567` (10 chars) after a fresh page load → no field error, so the 8–11 recommendation does not block.
+- `"a".repeat(129)` → the same length error, `input.value.length === 129`, and `getAttribute("maxlength") === null`. The value is no longer rewritten to 128.
+- The 10-character case was validated, not submitted, to avoid creating a real account.
+
+### ADD-13 — address length
+
+- `"a".repeat(256)` → `Address must be 255 characters or fewer.`, `value.length === 256`, no `maxlength`.
+- Empty-address creation was not re-submitted (it would create a real user); the previous run already recorded it as passing.
+
+### RA-02 — role code
+
+- `1abc`, `a b`, `a-b`, `a` → each rejected at the Code field.
+- 51 characters (`a` + 50 × `b`) → `Code must be 2–50 characters.` **and** the pattern message, `value.length === 51`, no `maxlength`. The length branch is reachable and nothing is truncated.
+- The duplicated message is cosmetic: the pattern rule and the length rule both fire for the same value.
+
+### RA-06 — role name and description
+
+- Name `"a".repeat(256)` → `Use at most 255 characters.`, `value.length === 256`.
+- Description `"a".repeat(2001)` in the textarea → `Use at most 2000 characters.`, `value.length === 2001`.
+- Both fields are the shared component used by create and edit, and neither has a native cap any more.
+
+### DEL-03 — pending delete
+
+A held DELETE was produced by replacing `window.fetch` in the page's **main world** and returning a never-settling promise for `DELETE`. The app was shown to use the wrapper first (a tab change recorded GETs through it). Then:
+
+- Keep user: `disabled=true`; clicking it is refused by the browser tool.
+- Delete user: `loading=true`, no second request; `deleteCalls === 1` after a second click.
+- Close controls: `0`; Escape leaves the dialog open.
+- `browse.network` capture: `entryCount === 0`, so no DELETE ever left the browser and no data was deleted.
+
+Caveat against a literal checklist reading: the OK button still has `disabled=false` while it shows the loading state (Ant Design makes it inert). The fix disabled Cancel, not OK. If the checklist requires both buttons to carry `disabled`, DEL-03 is partial rather than pass.
+
+### LIST-09 — pagination history
+
+`src/features/users/admin/components/users-listing.tsx:187` still calls `router.replace`. Verified live: changing the status tab left `history.length` at 11, i.e. no history entry was created. The exact page-2 scenario could no longer be replayed because the list now has 20 users (see the incident below). This item is explicitly out of scope in `docs/fix/fix_fe_v1.md`, so the fail is expected.
+
+### UI-05 — responsive
+
+At 768 CSS px:
+
+- Sidebar `<aside>` slot `display:none`; an `Open navigation` button is present. The drawer works.
+- `document.documentElement.scrollWidth === 768 === window.innerWidth`; the header fits and the search box is intentionally hidden.
+- But `<main>` has `overflow-x:auto` with `scrollWidth 1014` against `clientWidth 748`; the table is not condensed (Email/Phone/Role/Status shown, Actions off-screen). A screenshot shows the Status column cut at the right edge and a horizontal scrollbar.
+
+At 390 CSS px:
+
+- Columns do condense to checkbox/User/Email/Actions; the page itself does not overflow.
+- The table still scrolls inside `<main>` (`702` vs `371`) and the Email column is cut with Actions off-screen.
+
+So the shell and header regressions are gone, but the table still does not meet "bảng thu gọn cột; không vỡ layout" at 768, and the checklist's complaint about horizontal scrolling on mobile is only partly addressed. Out of scope per the fix document.
+
+### UI-01 — console
+
+- Production (`next start`): fresh loads of `/admin/users`, `/admin/users/new`, `/admin/roles`, `/admin/roles/new`, plus a status-filter change, produced no console entries. Four one-off "CSS preloaded but not used" warnings appeared once at the moment capture started, and did not reproduce on any later navigation or reload.
+- Dev mode was not re-tested: port 3000 is occupied by the user's `next start`, and a dev server on 3001 would fail because the backend preflight from that origin returns `403`.
+
+### INT-04 — unlock and old token — reproduced on 2026-11-19
+
+Re-run live with a throwaway employee (`qa.int04.<timestamp>@example.com`, soft-deleted afterwards):
+
+- `POST /admin/users` → 201. `POST /auth/login` as the new user → token accepted; `GET /auth/me` → 200.
+- `PATCH /admin/users/{id}/status` `{"status":"LOCKED"}` → 200. `GET /auth/me` with the **same** token → **401**.
+- `PATCH .../status` `{"status":"ACTIVE"}` → 200. `GET /auth/me` with the same pre-lock token → **200** (bug).
+- `POST /auth/refresh` with the pre-lock refresh cookie → **401** (`Invalid or expired token`) — revocation works for refresh.
+- Fresh login → 200; fresh `/auth/me` → 200.
+- Cleanup: `DELETE /admin/users/{id}` → 200 (soft delete; row preserved, email stays reserved).
+
+The frontend remains clean: it cannot extend a token's validity, and the only leverage (fail-closed revalidation) shipped in the five fixes. The fix belongs to the backend: a `tokensValidAfter`-style check evaluated per request.
+
+---
+
+### Incident during DEL-03 setup
+
+The first attempt to hold the DELETE monkey-patched `window.fetch` through `browse.eval` without `world: "main"`. That eval runs in the browser extension's isolated world, so the page never saw the patch, the real request went through, and **`Test One` (`test-auth-1@example.com`, created 2026-10-16) was soft-deleted**. The list went from 21 to 20 users.
+
+- The delete is a soft delete (`status = DELETED`): the row is preserved and hidden, refresh tokens are revoked, and the email stays reserved. It has no effect on the storefront or on any other account.
+- It was a leftover QA test account, not a seeded admin.
+- Restoring it requires a backend/DB action (`status` back to `ACTIVE`); there is no undelete endpoint and the email cannot be re-created through the API.
+- No other write occurred in this session. Every later check was read-only; the retry used the main world, was pre-verified with a GET through the same wrapper, and a network capture confirmed zero DELETE requests.
+- Side effect: the users list now has 20 rows, so the exact "page 2 → Back" step of LIST-09 can no longer be exercised until the account is restored or another fixture is added.
+
+---
+
+### Google Sheet update — 2026-11-19
+
+The sheet `test-checklist-accounts-roles` (`docs.google.com/.../edit?gid=100603013`) was updated in the browser. Row mapping comes from the exported row order in `qa-sheet-after.tsv`; each row was verified by reading the formula bar afterwards.
+
+| Row | ID | H (Trạng thái) | I (Kết quả thực tế / Ghi chú) |
+|---|---|---|---|
+| 20 | LIST-09 | Fail (unchanged) | `router.replace`, `history.length` không tăng; chưa test lại trang 2 do còn 20 user; ngoài scope |
+| 43 | ADD-08 | **Pass** | 7 lỗi / 10 không lỗi / 129 lỗi, giữ 129, không `maxlength`; policy 8–72 bytes |
+| 48 | ADD-13 | **Pass** | 256 → lỗi "255 characters or fewer", giữ 256 |
+| 74 | DEL-03 | **Pass** | Keep user `disabled=true`, 0 close control, Escape no-op, không gửi DELETE thứ 2; OK đang loading |
+| 117 | RA-02 | **Pass** | `1abc`/`a b`/`a-b`/`a` lỗi; 51 ký tự → lỗi độ dài; giữ 51 |
+| 121 | RA-06 | **Pass** | Name 256 / Description 2001 đều lỗi; giữ nguyên |
+| 132 | INT-04 | Fail | Bug reproduced với user tạm; refresh cookie vẫn 401; fixture đã soft-delete |
+| 136 | UI-01 | Fail (unchanged) | Production console sạch; dev chưa test lại |
+| 140 | UI-05 | Fail (unchanged) | Sidebar drawer + page không tràn; bảng vẫn scroll ngang ở 768/390 |
+
+Statuses not re-tested in this pass (LIST-13, EDIT-12, DEL-06, BULK-06, RDEL-03, UI-03, UI-07) were left unchanged.
+
