@@ -4,6 +4,7 @@ import { OrderSchema } from "../../schema/order.schema";
 import type { OrderView } from "../../types";
 import {
 	ORDER_STATUS_COPY,
+	PAYMENT_STATUS_COPY,
 	canPayNow,
 	canShowVietQr,
 	isDelivered,
@@ -11,6 +12,11 @@ import {
 	paymentBadgeLabel,
 	paymentMethodLabel,
 } from "./order-display";
+
+it("uses the shared Vietnamese payment status labels", () => {
+	expect(PAYMENT_STATUS_COPY.PENDING).toBe("Chờ thanh toán");
+	expect(PAYMENT_STATUS_COPY.CONFIRMED).toBe("Đã thanh toán");
+});
 
 function order(facts = {}) {
 	return OrderSchema.parse({

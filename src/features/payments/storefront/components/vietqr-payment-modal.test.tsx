@@ -61,6 +61,7 @@ it("fetches once per open and renders the QR and bank details", async () => {
 	expect(screen.getByText("123")).toBeTruthy();
 	expect(screen.getByText("AQUARIUM STORE")).toBeTruthy();
 	expect(screen.getByText("ORD_1")).toBeTruthy();
+	expect(screen.getByText(/The system confirms automatically when the transfer notification arrives\./)).toBeTruthy();
 });
 
 it("does not fetch while closed", async () => {

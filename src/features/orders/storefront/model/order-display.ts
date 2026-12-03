@@ -1,7 +1,7 @@
-import { PAYMENT_METHOD_LABELS } from "@/lib/constants/labels";
+import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/constants/labels";
 import type { OrderStatus } from "@/types";
 
-import type { OrderPayment, OrderView, PaymentStatus } from "../../types";
+import type { OrderPayment, OrderView } from "../../types";
 
 export function orderFact(order: OrderView): string | null {
 	if (order.status === "CANCELLED" && order.cancellationReason) {
@@ -49,13 +49,7 @@ export function isDelivered(status: OrderStatus): boolean {
 	);
 }
 
-export const PAYMENT_STATUS_COPY: Record<PaymentStatus, string> = {
-	PENDING: "Unpaid",
-	CONFIRMED: "Paid",
-	FAILED: "Failed",
-	REFUNDED: "Refunded",
-	REFUND_REQUIRED: "Refund required",
-};
+export const PAYMENT_STATUS_COPY = PAYMENT_STATUS_LABELS;
 
 /** `CREDIT_CARD` is how the backend stores a VN Pay payment. */
 export function paymentMethodLabel(method: OrderPayment["method"]): string {

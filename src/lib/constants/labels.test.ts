@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { PaymentMethodSchema } from "@/lib/api/schema";
 
-import { PAYMENT_METHOD_LABELS } from "./labels";
+import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "./labels";
+
+it("labels confirmed and pending payments in Vietnamese", () => {
+	expect(PAYMENT_STATUS_LABELS.CONFIRMED).toBe("Đã thanh toán");
+	expect(PAYMENT_STATUS_LABELS.PENDING).toBe("Chờ thanh toán");
+});
 
 describe("payment method labels", () => {
 	it("accepts the backend VIETQR method", () => {

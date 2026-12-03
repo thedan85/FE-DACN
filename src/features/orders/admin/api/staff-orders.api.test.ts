@@ -8,9 +8,30 @@ import {
 	confirmStaffPayment,
 	listStaffOrders,
 	rejectRefund,
+	simulateStaffPayment,
 	shipStaffOrder,
 	updateStaffOrderStatus,
 } from "./staff-orders.api";
+
+it("simulates payment through the authenticated staff API", async () => {
+	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
+	const result = { payment: "CONFIRMED", shipment: "CREATED", ghnOrderCode: "GHN1", message: "Shipment booked" };
+	const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: 200, message: "OK", data: result })));
+	vi.stubGlobal("fetch", fetch);
+	expect(await simulateStaffPayment("ORD /1")).toEqual(result);
+	const [url, init] = fetch.mock.calls[0];
+	expect(String(url)).toBe("http://localhost:8080/api/v1/staff/orders/ORD%20%2F1/payment/simulate");
+	expect(init.method).toBe("POST");
+	expect(init.headers.get("Authorization")).toBe("Bearer test-token");
+});
+
+it("rejects malformed simulation responses", async () => {
+	vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8080/api/v1");
+	vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+		code: 200, message: "OK", data: { payment: "CONFIRMED", shipment: "UNKNOWN" },
+	}))));
+	await expect(simulateStaffPayment("ORD_1")).rejects.toBeInstanceOf(ApiError);
+});
 
 vi.mock("@/features/auth/session", () => ({
 	getAuthHeaders: () => ({ Authorization: "Bearer test-token" }),

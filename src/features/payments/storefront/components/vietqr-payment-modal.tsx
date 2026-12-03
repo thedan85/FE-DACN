@@ -64,8 +64,8 @@ function VietQrSuccess({
 	return (
 		<>
 			<Typography.Paragraph type="secondary">
-				Scan the QR with your banking app. The shop confirms your payment after
-				the transfer arrives.
+				Scan the QR with your banking app. The system confirms automatically when
+				the transfer notification arrives.
 			</Typography.Paragraph>
 			<div className={styles.body}>
 				{imageFailed ? (
