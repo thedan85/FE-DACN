@@ -234,6 +234,7 @@ GHTK remains an unused stub. Shipping is free for the customer in B1.
 | Ship endpoint | `POST /staff/orders/{orderId}/ship` requires `ORDER_UPDATE` in both the URL rule and `@PreAuthorize`. Success returns the order with `ghnOrderCode` set and the status still `CONFIRMED` | **[source]** |
 | Ship rejections | A status other than `CONFIRMED`, an existing `ghnOrderCode`, a missing `shippingProvince` or `shippingWard` after the optional body merge, a missing payment, a payment whose method is not `COD` and whose status is not `CONFIRMED`, and a computed weight at or above 20,000 g all return `409`. A GHN rejection is `502`, and the order is not marked shipped | **[source]** |
 | Shipping fee | Free for the customer in B1: the order total excludes the GHN fee, the shop pays it, and COD collects only the goods total | **[source]** |
+| COD completion | Completing a COD order, by admin or the GHN `delivered` webhook, sets its payment to `CONFIRMED` and fills `paidAt`: cash is treated as collected at delivery. Completion never changes a non-COD payment | **[source]** |
 
 The optional ship body is `{address?, province?, ward?}`: a non-blank value
 repairs the stored order before shipping, which is how orders created before
