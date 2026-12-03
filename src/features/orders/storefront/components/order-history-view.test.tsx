@@ -41,7 +41,7 @@ const order: OrderView = {
 	phone: "090", shippingProvince: null, shippingWard: null, ghnOrderCode: null,
 	items: [], createdAt: "2026-11-01T00:00:00Z",
 	updatedAt: "2026-11-01T00:00:00Z", payment: null,
-	paymentExpiresAt: null, cancellationReason: null,
+	paymentExpiresAt: null, cancellationReason: null, refund: null,
 };
 
 function page(orderId = "ORD_NEWEST", pageNumber = 0): OrderPage {

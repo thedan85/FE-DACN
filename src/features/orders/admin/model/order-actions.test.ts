@@ -29,3 +29,22 @@ it("offers completion for every non-terminal order only with order:complete", ()
 		expect(getOrderActions(status, ALL_PERMISSIONS)).toEqual([]);
 	}
 });
+
+it("offers both refund decisions on a requested refund", () => {
+	expect(getOrderActions("REFUND_REQUESTED", ["order:update"])).toEqual([
+		"acceptRefund",
+		"rejectRefund",
+	]);
+});
+
+it("hides refund actions without order:update", () => {
+	expect(getOrderActions("REFUND_REQUESTED", ["order:read"])).toEqual([]);
+});
+
+it("does not offer complete on refund rows", () => {
+	expect(getOrderActions("REFUND_REQUESTED", [
+		"order:update",
+		"order:complete",
+	])).toEqual(["acceptRefund", "rejectRefund"]);
+	expect(getOrderActions("REFUNDED", ["order:update", "order:complete"])).toEqual([]);
+});

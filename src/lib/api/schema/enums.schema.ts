@@ -23,7 +23,11 @@ export const OrderStatusSchema = z.enum([
 	"SHIPPING",
 	"COMPLETED",
 	"CANCELLED",
+	"REFUND_REQUESTED",
+	"REFUNDED",
 ]);
+
+export const RefundStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 
 // Payment
 export const PaymentMethodSchema = z.enum([

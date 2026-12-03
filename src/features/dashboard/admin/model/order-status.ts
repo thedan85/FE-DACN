@@ -7,6 +7,8 @@ export const DASHBOARD_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 	SHIPPING: "Shipping",
 	COMPLETED: "Completed",
 	CANCELLED: "Cancelled",
+	REFUND_REQUESTED: "Refund requested",
+	REFUNDED: "Refunded",
 };
 
 /** Legend order from the design: strongest outcome first, cancelled last. */
@@ -15,5 +17,7 @@ export const DASHBOARD_ORDER_STATUS_ORDER: OrderStatus[] = [
 	"SHIPPING",
 	"CONFIRMED",
 	"PENDING",
+	"REFUND_REQUESTED",
+	"REFUNDED",
 	"CANCELLED",
 ];

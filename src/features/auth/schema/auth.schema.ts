@@ -23,11 +23,3 @@ export const loginDataSchema = z.object({
 export const loginResponseSchema = createApiResponseSchema(loginDataSchema);
 
 export const meResponseSchema = createApiResponseSchema(meDataSchema);
-
-export const registerDataSchema = z.object({
-	userId: z.string(),
-	email: z.string(),
-});
-
-export const registerResponseSchema =
-	createApiResponseSchema(registerDataSchema);

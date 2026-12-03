@@ -6,7 +6,15 @@ import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useNotificationStore } from "@/features/notifications/store";
 
-import { completeOrder, confirmStaffPayment, listStaffOrders, shipStaffOrder, updateStaffOrderStatus } from "../api/staff-orders.api";
+import {
+	acceptRefund,
+	completeOrder,
+	confirmStaffPayment,
+	listStaffOrders,
+	rejectRefund,
+	shipStaffOrder,
+	updateStaffOrderStatus,
+} from "../api/staff-orders.api";
 import { getGhnProvinces, getGhnWards } from "@/features/shipping/api/shipping.api";
 import type { Order, OrderPage } from "@/features/orders/types";
 import { StaffOrdersView } from "./staff-orders-view";
@@ -17,6 +25,8 @@ vi.mock("../api/staff-orders.api", () => ({
 	shipStaffOrder: vi.fn(),
 	updateStaffOrderStatus: vi.fn(),
 	completeOrder: vi.fn(),
+	acceptRefund: vi.fn(),
+	rejectRefund: vi.fn(),
 }));
 
 vi.mock("@/features/shipping/api/shipping.api", () => ({
@@ -59,6 +69,7 @@ const vietQrOrder: Order = {
 	},
 	paymentExpiresAt: null,
 	cancellationReason: null,
+	refund: null,
 };
 
 const cancelledVietQrOrder: Order = {
@@ -83,6 +94,42 @@ const confirmedOrder: Order = {
 };
 
 const bookedOrder: Order = { ...confirmedOrder, ghnOrderCode: "GHN123" };
+
+const refund = {
+	refundRequestId: "RFD_ORD_REFUND",
+	status: "PENDING" as const,
+	reason: "Two fish arrived dead.",
+	requestedAt: "2026-12-01T10:00:00Z",
+	decidedAt: null,
+};
+
+const refundRequestedOrder: Order = {
+	...vietQrOrder,
+	orderId: "ORD_REFUND",
+	status: "REFUND_REQUESTED" as const,
+	payment: { ...vietQrOrder.payment!, method: "COD" as const },
+	refund,
+};
+
+const refundedOrder: Order = {
+	...refundRequestedOrder,
+	status: "REFUNDED" as const,
+	refund: {
+		...refund,
+		status: "APPROVED" as const,
+		decidedAt: "2026-12-02T02:00:00Z",
+	},
+};
+
+const rejectedOrder: Order = {
+	...refundRequestedOrder,
+	status: "COMPLETED" as const,
+	refund: {
+		...refund,
+		status: "REJECTED" as const,
+		decidedAt: "2026-12-02T03:00:00Z",
+	},
+};
 
 function page(
 	orders = [vietQrOrder],
@@ -121,6 +168,8 @@ beforeEach(() => {
 	vi.mocked(shipStaffOrder).mockReset().mockResolvedValue(bookedOrder);
 	vi.mocked(updateStaffOrderStatus).mockReset().mockResolvedValue({ ...vietQrOrder, status: "CONFIRMED" });
 	vi.mocked(completeOrder).mockReset().mockResolvedValue({ ...vietQrOrder, status: "COMPLETED" });
+	vi.mocked(acceptRefund).mockReset().mockResolvedValue(refundedOrder);
+	vi.mocked(rejectRefund).mockReset().mockResolvedValue(rejectedOrder);
 	vi.mocked(getGhnProvinces).mockReset().mockResolvedValue([
 		{ id: 1, name: "Hồ Chí Minh" }, { id: 2, name: "Hanoi" },
 	]);
@@ -674,4 +723,115 @@ it("opens the detail drawer from the View action", async () => {
 	expect(screen.getByText("Recipient")).toBeTruthy();
 	expect(screen.getByText("0900000000")).toBeTruthy();
 	expect(screen.getByText("This order has no item lines.")).toBeTruthy();
+});
+
+it("accepts a refund request through the action dialog", async () => {
+	vi.mocked(listStaffOrders)
+		.mockResolvedValueOnce(page([refundRequestedOrder]))
+		.mockResolvedValue(page([refundedOrder]));
+
+	renderView();
+	await flush();
+
+	fireEvent.click(screen.getByRole("button", { name: "Accept refund" }));
+	const dialog = screen.getByRole("dialog");
+	expect(within(dialog).getByText("Accept refund for #ORD_REFUND?")).toBeTruthy();
+	expect(within(dialog).getByText(/manual/i)).toBeTruthy();
+	fireEvent.click(within(dialog).getByRole("button", { name: "Accept refund" }));
+
+	await waitFor(() => expect(acceptRefund).toHaveBeenCalledExactlyOnceWith("ORD_REFUND"));
+	expect(await screen.findByText("Refund accepted.")).toBeTruthy();
+	expect(screen.getByText("Refunded")).toBeTruthy();
+});
+
+it("rejects a refund request through the action dialog", async () => {
+	vi.mocked(listStaffOrders)
+		.mockResolvedValueOnce(page([refundRequestedOrder]))
+		.mockResolvedValue(page([rejectedOrder]));
+
+	renderView();
+	await flush();
+
+	fireEvent.click(screen.getByRole("button", { name: "Reject refund" }));
+	const dialog = screen.getByRole("dialog");
+	expect(within(dialog).getByText("Reject refund for #ORD_REFUND?")).toBeTruthy();
+	expect(within(dialog).getByText(/manual/i)).toBeTruthy();
+	fireEvent.click(within(dialog).getByRole("button", { name: "Reject refund" }));
+
+	await waitFor(() => expect(rejectRefund).toHaveBeenCalledExactlyOnceWith("ORD_REFUND"));
+	expect(await screen.findByText("Refund rejected.")).toBeTruthy();
+	expect(screen.getByText("Completed")).toBeTruthy();
+});
+
+it("hides refund decisions without order:update", async () => {
+	vi.mocked(listStaffOrders).mockResolvedValue(page([refundRequestedOrder]));
+	useAuthStore.setState({
+		status: "authenticated",
+		user: { ...user, permissions: ["order:read"] },
+	});
+
+	renderView();
+	await flush();
+
+	expect(screen.queryByRole("button", { name: "Accept refund" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Reject refund" })).toBeNull();
+});
+
+it("does not offer completion on a refund row", async () => {
+	vi.mocked(listStaffOrders).mockResolvedValue(page([refundRequestedOrder]));
+	useAuthStore.setState({
+		status: "authenticated",
+		user: { ...user, permissions: [...user.permissions, "order:complete"] },
+	});
+
+	renderView();
+	await flush();
+
+	expect(screen.queryByRole("button", { name: "Complete" })).toBeNull();
+});
+
+it("shows the refund reason and dates in the detail drawer", async () => {
+	vi.mocked(listStaffOrders).mockResolvedValue(page([refundedOrder]));
+
+	renderView();
+	await flush();
+	fireEvent.click(screen.getByRole("button", { name: "View" }));
+
+	expect(await screen.findByText("Order #ORD_REFUND")).toBeTruthy();
+	expect(screen.getByText("Refund reason")).toBeTruthy();
+	expect(screen.getByText("Two fish arrived dead.")).toBeTruthy();
+	expect(screen.getByText("Requested")).toBeTruthy();
+	expect(screen.getByText("1 Dec 2026")).toBeTruthy();
+	expect(screen.getByText("Decided")).toBeTruthy();
+	expect(screen.getByText("2 Dec 2026")).toBeTruthy();
+});
+
+it("omits the decision date before a refund decision is made", async () => {
+	vi.mocked(listStaffOrders).mockResolvedValue(page([refundRequestedOrder]));
+
+	renderView();
+	await flush();
+	fireEvent.click(screen.getByRole("button", { name: "View" }));
+
+	expect(await screen.findByText("Order #ORD_REFUND")).toBeTruthy();
+	expect(screen.getByText("1 Dec 2026")).toBeTruthy();
+	expect(screen.queryByText("Decided")).toBeNull();
+});
+
+it("reloads the queue after a refund decision conflict", async () => {
+	vi.mocked(listStaffOrders)
+		.mockResolvedValueOnce(page([refundRequestedOrder]))
+		.mockResolvedValue(page([refundedOrder]));
+	vi.mocked(acceptRefund).mockRejectedValue(new ApiError("Order changed", 409));
+
+	renderView();
+	await flush();
+
+	fireEvent.click(screen.getByRole("button", { name: "Accept refund" }));
+	const dialog = screen.getByRole("dialog");
+	fireEvent.click(within(dialog).getByRole("button", { name: "Accept refund" }));
+
+	await waitFor(() => expect(listStaffOrders).toHaveBeenCalledTimes(2));
+	expect(await screen.findByText("Refunded")).toBeTruthy();
+	expect(screen.getByText("Order changed")).toBeTruthy();
 });

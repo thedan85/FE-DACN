@@ -60,3 +60,38 @@ it("retains explicit null facts", () => {
 		...legacyOrder, paymentExpiresAt: null, cancellationReason: null,
 	})).toMatchObject({ paymentExpiresAt: null, cancellationReason: null });
 });
+
+describe("OrderSchema refund payloads", () => {
+	it("parses a refund block", () => {
+		const order = OrderSchema.parse({
+			...legacyOrder,
+			status: "REFUND_REQUESTED",
+			refund: {
+				refundRequestId: "RFD_ORD_1",
+				status: "PENDING",
+				reason: "Two fish arrived dead.",
+				requestedAt: "2026-12-01T10:00:00Z",
+				decidedAt: null,
+			},
+		});
+		expect(order.refund?.status).toBe("PENDING");
+	});
+
+	it("defaults a missing refund block to null", () => {
+		expect(OrderSchema.parse(legacyOrder).refund).toBeNull();
+	});
+
+	it("rejects an unknown refund status", () => {
+		expect(() => OrderSchema.parse({
+			...legacyOrder,
+			status: "REFUNDED",
+			refund: {
+				refundRequestId: "RFD_ORD_1",
+				status: "MAYBE",
+				reason: "Two fish arrived dead.",
+				requestedAt: "2026-12-01T10:00:00Z",
+				decidedAt: null,
+			},
+		})).toThrow();
+	});
+});

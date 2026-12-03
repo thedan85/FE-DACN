@@ -234,6 +234,7 @@ GHTK remains an unused stub. Shipping is free for the customer in B1.
 | Ship endpoint | `POST /staff/orders/{orderId}/ship` requires `ORDER_UPDATE` in both the URL rule and `@PreAuthorize`. Success returns the order with `ghnOrderCode` set and the status still `CONFIRMED` | **[source]** |
 | Ship rejections | A status other than `CONFIRMED`, an existing `ghnOrderCode`, a missing `shippingProvince` or `shippingWard` after the optional body merge, a missing payment, a payment whose method is not `COD` and whose status is not `CONFIRMED`, and a computed weight at or above 20,000 g all return `409`. A GHN rejection is `502`, and the order is not marked shipped | **[source]** |
 | Shipping fee | Free for the customer in B1: the order total excludes the GHN fee, the shop pays it, and COD collects only the goods total | **[source]** |
+| COD completion | Completing a COD order, by admin or the GHN `delivered` webhook, sets its payment to `CONFIRMED` and fills `paidAt`: cash is treated as collected at delivery. Completion never changes a non-COD payment | **[source]** |
 
 The optional ship body is `{address?, province?, ward?}`: a non-blank value
 repairs the stored order before shipping, which is how orders created before
@@ -298,6 +299,44 @@ stays as a UX choice, because it names the missing permission; the generic
 normalizer would show only "Access denied". This is recorded as a deliberate
 deviation from the normalizer, not as a body-shape fact.
 
+## Refund requests
+
+Customer refunds are whole-order, with one request per order ever. Verified
+against the backend source on 2026-12-02; not re-verified against the live API.
+
+| Fact | Behaviour | Mark |
+|---|---|---|
+| Customer route | `POST /api/v1/orders/{orderId}/refund` with body `{ "reason": "..." }`. Authenticated customer only; the order must belong to that customer, otherwise `404`. **[source]** |
+| Staff routes | `POST /api/v1/staff/orders/{orderId}/refund/accept` and `POST /api/v1/staff/orders/{orderId}/refund/reject`. No body. Both require `order:update`, enforced in `SecurityConfig` and by `@PreAuthorize` (`403` without it). **[source]** |
+| Success shape | All three return `200` with `ApiResponse<OrderResponse>`. The payload is under `data`, as everywhere else; `data.status` carries the new order status. **[source]** |
+| Refund block | `data.refund` is `{refundRequestId, status, reason, requestedAt, decidedAt}`. `status` is `PENDING`, `APPROVED`, or `REJECTED`, never a free string. `refund` is `null` when the order has no request. **[source]** |
+| Reason rule | `@NotBlank` plus a server trim, then a trimmed length of 10..1000. The trimmed value is stored and checked in the DB (`char_length` 10..1000). Missing or blank is `400` with message `reason: refund reason is required`; a length outside the range is `400` with message `refund reason must be between 10 and 1000 characters`. **[source]** |
+| Transitions | `COMPLETED` → `REFUND_REQUESTED` on customer request, with a new `PENDING` row; `REFUND_REQUESTED` → `REFUNDED` on staff accept, row `APPROVED` and `decidedAt` set; `REFUND_REQUESTED` → `COMPLETED` on staff reject, row `REJECTED` and `decidedAt` set. **[source]** |
+| One request per order | `uq_refund_requests_order` makes a second row impossible. A rejected request is final: the customer contacts support and cannot submit again. **[source]** |
+| Money | Accept records the decision only. No payment-gateway refund call happens; staff move money outside the system. **[source]** |
+| Stock and shipping | Refund transitions leave stock, `stockReleasedAt`, `cancellationReason` and shipping fields untouched. **[source]** |
+| Audit | Each transition appends one order event: `ORDER_REFUND_REQUESTED`, `ORDER_REFUNDED`, `ORDER_REFUND_REJECTED`. **[source]** |
+
+`409` is `ApiResponse{code:409, message:"…", data:null}` from
+`InvalidOrderStateException`, for these cases: **[source]**
+
+| Trigger | Message |
+|---|---|
+| Customer request on an order not `COMPLETED` | `refund requires a completed order: <status>` |
+| Customer request when a refund row already exists | `refund already requested` |
+| Accept/reject on an order not `REFUND_REQUESTED` | `refund requires a pending request: <status>` |
+| Accept/reject when the refund row is missing | `refund request missing for order: <orderId>` |
+| Accept/reject when the row is already `APPROVED` or `REJECTED` | `refund already decided: <status>` |
+
+Payment on accept, from `OrderLifecycleService`: **[source]**
+
+| Payment method | Before | After |
+|---|---|---|
+| `COD` | any | unchanged |
+| not `COD` | `CONFIRMED` | `REFUNDED` |
+| not `COD` | anything else | unchanged; the refund decision is still recorded |
+
+---
 ## Permissions
 
 | Fact | Behaviour | Mark |

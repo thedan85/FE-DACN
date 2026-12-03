@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
 	// does not need the full node_modules tree.
 	output: "standalone",
 	poweredByHeader: false,
+	experimental: {
+		agentUpgrade: "security",
+	},
 	images: {
 		remotePatterns: [
 			{

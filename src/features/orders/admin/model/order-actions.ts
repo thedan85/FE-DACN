@@ -5,7 +5,12 @@ import {
 	ORDER_PERMISSIONS,
 } from "./order-permissions";
 
-export type OrderAction = "accept" | "reject" | "complete";
+export type OrderAction =
+	| "accept"
+	| "reject"
+	| "complete"
+	| "acceptRefund"
+	| "rejectRefund";
 
 /** Which actions the signed-in account may take on this order. */
 export function getOrderActions(
@@ -23,7 +28,14 @@ export function getOrderActions(
 		actions.push("accept", "reject");
 	}
 
-	if (status !== "CANCELLED" && status !== "COMPLETED" && canComplete) {
+	if (status === "REFUND_REQUESTED" && canUpdate) {
+		actions.push("acceptRefund", "rejectRefund");
+	}
+
+	if (
+		(status === "PENDING" || status === "CONFIRMED" || status === "SHIPPING") &&
+		canComplete
+	) {
 		actions.push("complete");
 	}
 

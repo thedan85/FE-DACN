@@ -1,3 +1,6 @@
+import type { z } from "zod";
+
+import type { RefundStatusSchema } from "@/lib/api/schema";
 import type {
 	AdminStatus,
 	EmployeeStatus,
@@ -41,6 +44,14 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 	SHIPPING: "Shipping",
 	COMPLETED: "Completed",
 	CANCELLED: "Cancelled",
+	REFUND_REQUESTED: "Refund requested",
+	REFUNDED: "Refunded",
+};
+
+export const REFUND_STATUS_LABELS: Record<z.infer<typeof RefundStatusSchema>, string> = {
+	PENDING: "Pending",
+	APPROVED: "Approved",
+	REJECTED: "Rejected",
 };
 
 // Payment

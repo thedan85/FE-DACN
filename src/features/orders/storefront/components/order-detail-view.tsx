@@ -36,12 +36,14 @@ import type { OrderPayment, OrderView } from "../../types";
 import {
 	ORDER_STATUS_COPY,
 	PAYMENT_STATUS_COPY,
+	isDelivered,
 	orderFact,
 	paymentBadgeLabel,
 	paymentMethodLabel,
 } from "../model/order-display";
 import { PayNowButton } from "./pay-now-button";
 import { OrderItemReview } from "./order-item-review";
+import { RefundPanel } from "./refund-panel";
 import styles from "./order-detail-view.module.css";
 
 const TIMELINE_STEPS = [
@@ -71,6 +73,14 @@ const SHIPMENT_COPY: Record<OrderStatus, { title: string; text: string }> = {
 	CANCELLED: {
 		title: "This order was cancelled",
 		text: "This order will not be shipped.",
+	},
+	REFUND_REQUESTED: {
+		title: "Your refund request is being reviewed",
+		text: "We'll update this page once the store decides.",
+	},
+	REFUNDED: {
+		title: "Your order was refunded",
+		text: "The store approved your refund request.",
 	},
 };
 
@@ -103,9 +113,11 @@ function formatTimelineDate(iso: string | null | undefined): string | null {
 }
 
 function activeStepIndex(status: OrderStatus): number {
+	if (isDelivered(status)) {
+		return 3;
+	}
+
 	switch (status) {
-		case "COMPLETED":
-			return 3;
 		case "SHIPPING":
 			return 2;
 		case "CONFIRMED":
@@ -123,7 +135,7 @@ function stepMeta(index: number, order: OrderView): string {
 	}
 
 	if (index === 3) {
-		return status === "COMPLETED"
+		return isDelivered(status)
 			? (formatTimelineDate(order.updatedAt) ?? "Delivered")
 			: "Pending";
 	}
@@ -133,14 +145,14 @@ function stepMeta(index: number, order: OrderView): string {
 			return formatTimelineDate(order.updatedAt) ?? "In transit";
 		}
 
-		return status === "COMPLETED" ? "Completed" : "Pending";
+		return isDelivered(status) ? "Completed" : "Pending";
 	}
 
 	if (status === "CONFIRMED") {
 		return formatTimelineDate(order.updatedAt) ?? "Completed";
 	}
 
-	return status === "SHIPPING" || status === "COMPLETED"
+	return status === "SHIPPING" || isDelivered(status)
 		? "Completed"
 		: "Pending";
 }
@@ -189,7 +201,7 @@ function PageFrame({ children }: { children: ReactNode }) {
 
 function DeliveryTimeline({ order }: { order: OrderView }) {
 	const active = activeStepIndex(order.status);
-	const allDone = order.status === "COMPLETED";
+	const allDone = isDelivered(order.status);
 
 	return (
 		<ol className={styles.timeline} aria-label="Delivery progress">
@@ -568,6 +580,11 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 							<DeliveryTimeline order={order} />
 						)}
 					</section>
+
+					<RefundPanel
+						order={order}
+						onUpdated={(updated) => setState({ status: "ready", order: updated })}
+					/>
 
 					<div className={styles.divider} />
 					<OrderItems key={order.orderId} order={order} />

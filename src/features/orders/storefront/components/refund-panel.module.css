@@ -1,0 +1,48 @@
+.panel {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	margin-block-start: 20px;
+}
+
+.copy {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--font-size-body-compact);
+	line-height: 1.6;
+}
+
+.label {
+	margin: 0;
+	color: var(--color-text-heading);
+	font-size: var(--font-size-body-compact);
+	font-weight: 700;
+}
+
+.reason {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.meta {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: 12px;
+	line-height: 1.55;
+}
+
+.contactLink {
+	color: var(--color-brand-deep-teal);
+	font-size: var(--font-size-body-compact);
+	font-weight: 700;
+}
+
+.contactLink:hover {
+	text-decoration: underline;
+}
+
+.error {
+	margin-block-start: 12px;
+}

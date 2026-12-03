@@ -79,6 +79,11 @@ it("shows the persisted deadline with totals, navigation, and Pay Now without li
 	expect(String(fetch.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/orders/ORD_1");
 });
 
+it("mounts the refund panel on a completed order with no refund", async () => {
+	mount({ status: "COMPLETED" });
+	expect(await screen.findByRole("button", { name: "Request refund" })).toBeTruthy();
+});
+
 it("refreshes shipment details after the inbox revision changes", async () => {
 	const fetch = mount({ status: "CONFIRMED" });
 	expect(await screen.findByText("Your order is being prepared")).toBeTruthy();
@@ -92,6 +97,18 @@ it("refreshes shipment details after the inbox revision changes", async () => {
 	await screen.findByRole("button", { name: "Write review for Guppy" });
 	expect(fetch).toHaveBeenCalledTimes(3);
 });
+
+it.each(["REFUND_REQUESTED", "REFUNDED"])(
+	"renders all four delivery steps done for %s orders",
+	async (status) => {
+		mount({ status });
+		const timeline = await screen.findByRole("list", { name: "Delivery progress" });
+		await waitFor(() => {
+			expect(timeline.querySelectorAll(".anticon-check")).toHaveLength(4);
+		});
+		expect(within(timeline).queryByText("Pending")).toBeNull();
+	},
+);
 
 it("shows the real Pay Now pause envelope without navigating or changing authoritative facts", async () => {
 	const fetch = mount();
