@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import {
-	CheckCircleOutlined,
-	CloseCircleOutlined,
-} from "@ant-design/icons";
+import { CheckCircleOutlined } from "@ant-design/icons";
 import {
 	Alert,
 	App,
@@ -691,7 +688,7 @@ export function StaffOrdersView() {
 	);
 }
 
-function OrderDetails({ order }: { order: Order }) {
+export function OrderDetails({ order }: { order: Order }) {
 	return (
 		<div className={styles.drawerBody}>
 			<Flex align="center" gap={10} wrap>
@@ -783,12 +780,6 @@ function OrderDetails({ order }: { order: Order }) {
 				</ul>
 			)}
 
-			{order.status === "PENDING" && (
-				<p className={styles.hint}>
-					<CloseCircleOutlined aria-hidden="true" /> Rejecting restores stock
-					and fails any pending payment.
-				</p>
-			)}
 		</div>
 	);
 }

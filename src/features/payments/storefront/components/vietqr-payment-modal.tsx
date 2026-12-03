@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Image, Modal, Skeleton, Typography } from "antd";
 
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
+import { getOrder } from "@/features/orders/api/orders.api";
 import { formatVndPrice } from "@/features/products/storefront/model/product-format";
 import { ApiError } from "@/lib/api/client";
 
@@ -152,6 +153,7 @@ export function VietQrPaymentModal({
 	const [result, setResult] = useState<FetchResult | null>(null);
 	const [attempt, setAttempt] = useState(0);
 	const [prevOpen, setPrevOpen] = useState(open);
+	const [pollResult, setPollResult] = useState<{ orderId: string; status: "confirmed" | "final" } | null>(null);
 
 	// Reset to idle when the modal closes, so a reopen starts clean.
 	if (prevOpen !== open) {
@@ -159,7 +161,37 @@ export function VietQrPaymentModal({
 		if (!open && result !== null) {
 			setResult(null);
 		}
+		if (!open && pollResult !== null) setPollResult(null);
 	}
+
+	useEffect(() => {
+		if (!open || orderId === null) return;
+		let active = true;
+		let timer: ReturnType<typeof setTimeout>;
+		const poll = async () => {
+			try {
+				const order = await getOrder(orderId);
+				if (!active) return;
+				if (order.status === "CANCELLED" || order.status === "REFUNDED"
+					|| order.status === "REFUND_REQUESTED"
+					|| order.payment?.status === "FAILED"
+					|| order.payment?.status === "REFUNDED"
+					|| order.payment?.status === "REFUND_REQUIRED") {
+					setPollResult({ orderId, status: "final" });
+					return;
+				}
+				if (order.payment?.status === "CONFIRMED") {
+					setPollResult({ orderId, status: "confirmed" });
+					return;
+				}
+			} catch {
+				// A temporary polling failure should not discard the QR; try again.
+			}
+			if (active) timer = setTimeout(poll, 2000);
+		};
+		timer = setTimeout(poll, 2000);
+		return () => { active = false; clearTimeout(timer); };
+	}, [open, orderId]);
 
 	useEffect(() => {
 		if (!open || orderId === null) {
@@ -199,7 +231,14 @@ export function VietQrPaymentModal({
 			destroyOnHidden
 			footer={<Button onClick={onClose}>Close</Button>}
 		>
-			{state.status === "error" ? (
+			{orderId !== null && pollResult?.orderId === orderId && pollResult.status === "confirmed" ? (
+				<>
+					<Alert type="success" showIcon title="Payment received. Your order is being processed." />
+					<Button type="primary" href={`/account/orders/${encodeURIComponent(orderId)}`}>View order</Button>
+				</>
+			) : pollResult?.orderId === orderId && pollResult.status === "final" ? (
+				<Alert type="warning" showIcon title="This order is no longer awaiting payment. View your order for its current status." />
+			) : state.status === "error" ? (
 				<Alert
 					type="error"
 					showIcon

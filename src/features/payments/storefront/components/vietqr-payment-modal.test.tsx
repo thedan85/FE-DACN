@@ -4,11 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { formatVndPrice } from "@/features/products/storefront/model/product-format";
 import { ApiError } from "@/lib/api/client";
+import { getOrder } from "@/features/orders/api/orders.api";
 
 import { createVietQrPayment } from "../../api/payments.api";
 import { VietQrPaymentModal } from "./vietqr-payment-modal";
 
 vi.mock("../../api/payments.api", () => ({ createVietQrPayment: vi.fn() }));
+vi.mock("@/features/orders/api/orders.api", () => ({ getOrder: vi.fn() }));
 
 const payment = {
 	qrUrl: "https://img.vietqr.io/image/VCB-123-compact2.png?amount=100000",
@@ -25,6 +27,9 @@ async function flush() {
 
 beforeEach(() => {
 	vi.mocked(createVietQrPayment).mockReset().mockResolvedValue(payment);
+	vi.mocked(getOrder).mockReset().mockResolvedValue({
+		status: "PENDING", payment: { status: "PENDING" },
+	} as Awaited<ReturnType<typeof getOrder>>);
 	vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
 		matches: false, addListener() {}, removeListener() {},
 		addEventListener() {}, removeEventListener() {},
@@ -34,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+	vi.useRealTimers();
 });
 
 function renderModal(open = true) {
@@ -45,6 +51,44 @@ function renderModal(open = true) {
 	);
 	return { onClose, rerender: view.rerender };
 }
+
+it("polls while open and stops after confirmation with a view-order link", async () => {
+	vi.useFakeTimers();
+	vi.mocked(getOrder).mockResolvedValue({
+		status: "CONFIRMED", payment: { status: "CONFIRMED" },
+	} as Awaited<ReturnType<typeof getOrder>>);
+	renderModal();
+	await flush();
+	await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+	expect(getOrder).toHaveBeenCalledWith("ORD_1");
+	expect(screen.getByText("Payment received. Your order is being processed.")).toBeTruthy();
+	expect(screen.getByRole("link", { name: "View order" }).getAttribute("href")).toBe("/account/orders/ORD_1");
+	await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+	expect(getOrder).toHaveBeenCalledTimes(1);
+});
+
+it("stops polling when closed", async () => {
+	vi.useFakeTimers();
+	const modal = renderModal();
+	await flush();
+	modal.rerender(<App><VietQrPaymentModal orderId="ORD_1" open={false} onClose={modal.onClose} /></App>);
+	await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+	expect(getOrder).not.toHaveBeenCalled();
+});
+
+it("stops on refund state rather than showing a misleading confirmation", async () => {
+	vi.useFakeTimers();
+	vi.mocked(getOrder).mockResolvedValue({
+		status: "REFUND_REQUESTED", payment: { status: "CONFIRMED" },
+	} as Awaited<ReturnType<typeof getOrder>>);
+	renderModal();
+	await flush();
+	await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+	expect(screen.queryByText("Payment received. Your order is being processed.")).toBeNull();
+	expect(screen.getByText(/This order is no longer awaiting payment/)).toBeTruthy();
+	await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+	expect(getOrder).toHaveBeenCalledTimes(1);
+});
 
 it("fetches once per open and renders the QR and bank details", async () => {
 	renderModal(true);

@@ -19,6 +19,7 @@ import {
 import { getGhnProvinces, getGhnWards } from "@/features/shipping/api/shipping.api";
 import type { Order, OrderPage } from "@/features/orders/types";
 import { StaffOrdersView } from "./staff-orders-view";
+import { StaffOrdersReadonlyView } from "./staff-orders-readonly-view";
 
 vi.mock("../api/staff-orders.api", () => ({
 	listStaffOrders: vi.fn(),
@@ -159,6 +160,28 @@ function renderView() {
 		</App>,
 	);
 }
+
+it("only offers View as an order action, including in the details drawer", async () => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	vi.mocked(listStaffOrders).mockResolvedValue(page([vietQrOrder, confirmedOrder, refundRequestedOrder]));
+	render(<App><StaffOrdersReadonlyView /></App>);
+	await screen.findByText("#ORD_QR");
+	for (const row of screen.getAllByRole("row").slice(1)) {
+		expect(within(row).getAllByRole("button").map((button) => button.textContent)).toEqual(["View"]);
+	}
+	fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
+	expect(screen.queryByRole("button", { name: /accept|reject|complete|confirm|simulate|ship/i })).toBeNull();
+});
+
+it("shows completed status and GHN code on a fresh read-only list load", async () => {
+	const completed = { ...bookedOrder, status: "COMPLETED" as const };
+	vi.mocked(listStaffOrders).mockResolvedValue(page([completed]));
+	render(<App><StaffOrdersReadonlyView /></App>);
+	await screen.findByText("#ORD_SHIP");
+	expect(screen.getByText("GHN123")).toBeTruthy();
+	expect(screen.getByText("Completed")).toBeTruthy();
+	expect(listStaffOrders).toHaveBeenCalledWith({ page: 0, size: 20, status: undefined, q: undefined });
+});
 
 beforeEach(() => {
 	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "false");

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminCatalogTheme } from "@/features/products/admin/components/admin-catalog-theme";
-import { StaffOrdersView } from "@/features/orders/admin/components/staff-orders-view";
+import { StaffOrdersReadonlyView } from "@/features/orders/admin/components/staff-orders-readonly-view";
 
 export const metadata: Metadata = {
 	title: "Orders",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function AdminOrdersPage() {
 	return (
 		<AdminCatalogTheme>
-			<StaffOrdersView />
+			<StaffOrdersReadonlyView />
 		</AdminCatalogTheme>
 	);
 }
