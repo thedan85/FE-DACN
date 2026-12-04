@@ -446,27 +446,50 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 		}
 
 		let active = true;
-
-		getOrder(orderId)
-			.then((order) => {
+		let requestPending = false;
+		let lastKnownStatus: OrderStatus | undefined;
+		let pollTimer: number | undefined;
+		const load = async () => {
+			if (requestPending) return;
+			requestPending = true;
+			let nextStatus: OrderStatus | undefined;
+			try {
+				const order = await getOrder(orderId);
 				if (active) {
 					setState({ status: "ready", order });
+					nextStatus = order.status;
+					lastKnownStatus = order.status;
 				}
-			})
-			.catch((error: unknown) => {
-				if (!active) {
-					return;
+			} catch (error: unknown) {
+				if (active && error instanceof ApiError && error.status === 404) {
+					lastKnownStatus = undefined;
+					setState({ status: "not-found" });
+				} else if (active && lastKnownStatus === undefined) {
+					setState({ status: "error", message: getAuthErrorMessage(error) });
 				}
+			} finally {
+				requestPending = false;
+			}
 
-				setState(
-					error instanceof ApiError && error.status === 404
-						? { status: "not-found" }
-						: { status: "error", message: getAuthErrorMessage(error) },
-				);
-			});
+			const statusToPoll = nextStatus ?? lastKnownStatus;
+			if (active && statusToPoll && ["PENDING", "CONFIRMED", "SHIPPING"].includes(statusToPoll)
+				&& document.visibilityState === "visible") {
+				pollTimer = window.setTimeout(() => void load(), 2000);
+			}
+		};
+		const onVisibilityChange = () => {
+			if (document.visibilityState === "visible") {
+				if (pollTimer !== undefined) window.clearTimeout(pollTimer);
+				void load();
+			}
+		};
 
+		void load();
+		document.addEventListener("visibilitychange", onVisibilityChange);
 		return () => {
 			active = false;
+			if (pollTimer !== undefined) window.clearTimeout(pollTimer);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
 		};
 	}, [status, orderId, reloadKey, inboxRevision]);
 

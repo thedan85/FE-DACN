@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.useRealTimers();
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.unstubAllEnvs();
@@ -74,7 +75,8 @@ it("shows the persisted deadline with totals, navigation, and Pay Now without li
 	expect(screen.getAllByText(/10[.,]000/).length).toBeGreaterThan(0);
 	expect(screen.getByRole("link", { name: /Back to My Orders/ }).getAttribute("href")).toBe("/account/orders");
 	expect(screen.getByRole("button", { name: "Pay Now" })).toBeTruthy();
-	expect(screen.getByText("Unpaid")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expect(String(fetch.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/orders/ORD_1");
 });
@@ -96,6 +98,31 @@ it("refreshes shipment details after the inbox revision changes", async () => {
 	expect(await screen.findByText("Your order has been delivered")).toBeTruthy();
 	await screen.findByRole("button", { name: "Write review for Guppy" });
 	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it("polls active order details while the customer page is open", async () => {
+	vi.useFakeTimers();
+	const fetch = mount({ status: "CONFIRMED" });
+	await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+	expect(screen.getByText("Your order is being prepared")).toBeTruthy();
+	fetch.mockResolvedValueOnce(response({ ...order, status: "SHIPPING" }));
+
+	await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+
+	expect(fetch).toHaveBeenCalledTimes(2);
+	expect(screen.getByText("Your order is on its way")).toBeTruthy();
+});
+
+it("shows the shipping step after the customer inbox receives a shipment update", async () => {
+	const fetch = mount({ status: "CONFIRMED" });
+	expect(await screen.findByText("Your order is being prepared")).toBeTruthy();
+	fetch.mockResolvedValueOnce(response({ ...order, status: "SHIPPING" }));
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+
+	expect(await screen.findByText("Your order is on its way")).toBeTruthy();
+	const timeline = screen.getByRole("list", { name: "Delivery progress" });
+	expect(within(timeline).getByText("Shipped").closest("li")?.getAttribute("aria-current")).toBe("step");
 });
 
 it.each(["REFUND_REQUESTED", "REFUNDED"])(
@@ -120,7 +147,8 @@ it("shows the real Pay Now pause envelope without navigating or changing authori
 	}), { status: 409 }));
 	fireEvent.click(payNow);
 	expect(await screen.findByText("online payment is temporarily unavailable")).toBeTruthy();
-	expect(screen.getByText("Unpaid")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(screen.getByText(/Payment deadline:/)).toBeTruthy();
 	expect(screen.getByRole("link", { name: /Back to My Orders/ })).toBeTruthy();
 	expect(fetch).toHaveBeenCalledTimes(2);
@@ -137,7 +165,8 @@ it.each([
 	expect(await screen.findByText(copy)).toBeTruthy();
 	expect(screen.queryByText(/Payment deadline:/)).toBeNull();
 	expect(screen.queryByRole("button", { name: "Pay Now" })).toBeNull();
-	expect(screen.getByText("Unpaid")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Payment method" }).parentElement?.textContent)
+		.toContain("Pending");
 	expect(fetch).toHaveBeenCalledTimes(1);
 });
 

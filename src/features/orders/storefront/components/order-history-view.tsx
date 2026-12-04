@@ -171,15 +171,21 @@ export function OrderHistoryView() {
 		}
 
 		let active = true;
-
-		listOrders({
-			page,
-			size: ORDER_PAGE_SIZE,
-			status: statusFilter === "ALL" ? undefined : statusFilter,
-			q: debouncedQuery || undefined,
-			createdAfter,
-		})
-			.then((data) => {
+		let requestPending = false;
+		let hasLoaded = false;
+		let hasActiveOrders = false;
+		let pollTimer: number | undefined;
+		const load = async () => {
+			if (requestPending) return;
+			requestPending = true;
+			try {
+				const data = await listOrders({
+					page,
+					size: ORDER_PAGE_SIZE,
+					status: statusFilter === "ALL" ? undefined : statusFilter,
+					q: debouncedQuery || undefined,
+					createdAfter,
+				});
 				if (active) {
 					const lastPage = Math.max(0, data.totalPages - 1);
 					if (page > lastPage) {
@@ -187,19 +193,36 @@ export function OrderHistoryView() {
 						return;
 					}
 					setState({ status: "ready", page: data, requestKey });
+					hasLoaded = true;
+					hasActiveOrders = data.content.some((order) =>
+						["PENDING", "CONFIRMED", "SHIPPING"].includes(order.status),
+					);
 				}
-			})
-			.catch((error: unknown) => {
-				if (active) {
-					setState({
-						status: "error",
-						message: getAuthErrorMessage(error),
-					});
+			} catch (error: unknown) {
+				if (active && !hasLoaded) {
+					setState({ status: "error", message: getAuthErrorMessage(error) });
 				}
-			});
+			} finally {
+				requestPending = false;
+			}
 
+			if (active && hasActiveOrders && document.visibilityState === "visible") {
+				pollTimer = window.setTimeout(() => void load(), 2000);
+			}
+		};
+		const onVisibilityChange = () => {
+			if (document.visibilityState === "visible") {
+				if (pollTimer !== undefined) window.clearTimeout(pollTimer);
+				void load();
+			}
+		};
+
+		void load();
+		document.addEventListener("visibilitychange", onVisibilityChange);
 		return () => {
 			active = false;
+			if (pollTimer !== undefined) window.clearTimeout(pollTimer);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
 		};
 	}, [status, page, statusFilter, dateFilter, debouncedQuery, createdAfter, reloadKey, requestKey]);
 

@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { PaymentMethodSchema } from "@/lib/api/schema";
 
-import { PAYMENT_METHOD_LABELS } from "./labels";
+import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "./labels";
+
+it("labels all payment statuses in English", () => {
+	expect(PAYMENT_STATUS_LABELS).toEqual({
+		PENDING: "Pending",
+		CONFIRMED: "Paid",
+		FAILED: "Failed",
+		REFUNDED: "Refunded",
+		REFUND_REQUIRED: "Refund required",
+	});
+});
 
 describe("payment method labels", () => {
 	it("accepts the backend VIETQR method", () => {

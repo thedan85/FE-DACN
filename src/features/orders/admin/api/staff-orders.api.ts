@@ -26,6 +26,22 @@ export type ConfirmPaymentResult = z.infer<typeof ConfirmPaymentResultSchema>;
 
 const confirmPaymentResponseSchema = createApiResponseSchema(ConfirmPaymentResultSchema);
 
+const simulationResultSchema = z.object({
+	payment: PaymentStatusSchema,
+	shipment: z.enum(["CREATED", "ALREADY_BOOKED", "FAILED", "SKIPPED"]),
+	ghnOrderCode: z.string().nullable(),
+	message: z.string(),
+});
+const simulationResponseSchema = createApiResponseSchema(simulationResultSchema);
+
+export async function simulateStaffPayment(orderId: string): Promise<z.infer<typeof simulationResultSchema>> {
+	const payload = await apiFetch<unknown>(
+		`staff/orders/${encodeURIComponent(orderId)}/payment/simulate`,
+		{ method: "POST", headers: getAuthHeaders() },
+	);
+	return parseOrThrow(simulationResponseSchema, payload, "The simulated payment response").data;
+}
+
 export type StaffOrderListQuery = {
 	/** 0-based, matching Spring Data. */
 	page: number;

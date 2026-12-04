@@ -12,12 +12,14 @@ import {
 	confirmStaffPayment,
 	listStaffOrders,
 	rejectRefund,
+	simulateStaffPayment,
 	shipStaffOrder,
 	updateStaffOrderStatus,
 } from "../api/staff-orders.api";
 import { getGhnProvinces, getGhnWards } from "@/features/shipping/api/shipping.api";
 import type { Order, OrderPage } from "@/features/orders/types";
 import { StaffOrdersView } from "./staff-orders-view";
+import { StaffOrdersReadonlyView } from "./staff-orders-readonly-view";
 
 vi.mock("../api/staff-orders.api", () => ({
 	listStaffOrders: vi.fn(),
@@ -27,6 +29,7 @@ vi.mock("../api/staff-orders.api", () => ({
 	completeOrder: vi.fn(),
 	acceptRefund: vi.fn(),
 	rejectRefund: vi.fn(),
+	simulateStaffPayment: vi.fn(),
 }));
 
 vi.mock("@/features/shipping/api/shipping.api", () => ({
@@ -158,7 +161,30 @@ function renderView() {
 	);
 }
 
+it("only offers View as an order action, including in the details drawer", async () => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	vi.mocked(listStaffOrders).mockResolvedValue(page([vietQrOrder, confirmedOrder, refundRequestedOrder]));
+	render(<App><StaffOrdersReadonlyView /></App>);
+	await screen.findByText("#ORD_QR");
+	for (const row of screen.getAllByRole("row").slice(1)) {
+		expect(within(row).getAllByRole("button").map((button) => button.textContent)).toEqual(["View"]);
+	}
+	fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
+	expect(screen.queryByRole("button", { name: /accept|reject|complete|confirm|simulate|ship/i })).toBeNull();
+});
+
+it("shows completed status and GHN code on a fresh read-only list load", async () => {
+	const completed = { ...bookedOrder, status: "COMPLETED" as const };
+	vi.mocked(listStaffOrders).mockResolvedValue(page([completed]));
+	render(<App><StaffOrdersReadonlyView /></App>);
+	await screen.findByText("#ORD_SHIP");
+	expect(screen.getByText("GHN123")).toBeTruthy();
+	expect(screen.getByText("Completed")).toBeTruthy();
+	expect(listStaffOrders).toHaveBeenCalledWith({ page: 0, size: 20, status: undefined, q: undefined });
+});
+
 beforeEach(() => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "false");
 	useNotificationStore.setState({ revision: 0 });
 	// jsdom has no pseudo-element styles; Ant Design reads them to measure scrollbars.
 	const getComputedStyle = window.getComputedStyle;
@@ -170,6 +196,9 @@ beforeEach(() => {
 	vi.mocked(completeOrder).mockReset().mockResolvedValue({ ...vietQrOrder, status: "COMPLETED" });
 	vi.mocked(acceptRefund).mockReset().mockResolvedValue(refundedOrder);
 	vi.mocked(rejectRefund).mockReset().mockResolvedValue(rejectedOrder);
+	vi.mocked(simulateStaffPayment).mockReset().mockResolvedValue({
+		payment: "CONFIRMED", shipment: "CREATED", ghnOrderCode: "GHN123", message: "Shipment booked",
+	});
 	vi.mocked(getGhnProvinces).mockReset().mockResolvedValue([
 		{ id: 1, name: "Hồ Chí Minh" }, { id: 2, name: "Hanoi" },
 	]);
@@ -196,6 +225,67 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
+it("only displays the simulation control with the public flag enabled", async () => {
+	renderView();
+	await flush();
+	expect(screen.queryByRole("button", { name: "Simulate payment" })).toBeNull();
+	cleanup();
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	renderView();
+	await flush();
+	expect(screen.getByRole("button", { name: "Simulate payment" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Manual confirm" })).toBeTruthy();
+});
+
+it.each([
+	["CREATED", "Payment received, GHN shipment created"],
+	["ALREADY_BOOKED", "Payment received, shipment already booked"],
+	["FAILED", "Payment received but shipment failed, use Retry shipment"],
+	["SKIPPED", "Payment or order is not eligible for shipping"],
+] as const)("shows the %s result and refreshes", async (shipment, message) => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	vi.mocked(simulateStaffPayment).mockResolvedValue({
+		payment: "CONFIRMED", shipment, ghnOrderCode: null, message: "Payment or order is not eligible for shipping",
+	});
+	renderView();
+	await flush();
+	fireEvent.click(screen.getByRole("button", { name: "Simulate payment" }));
+	expect(screen.getByText(/does not verify a real bank transfer/i)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Yes, simulate" }));
+	await waitFor(() => expect(simulateStaffPayment).toHaveBeenCalledWith("ORD_QR"));
+	await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
+	expect(listStaffOrders).toHaveBeenCalledTimes(2);
+});
+
+it("uses retry shipment for eligible VietQR while preserving COD shipping", async () => {
+	const qr = { ...confirmedOrder, payment: { ...confirmedOrder.payment!, method: "VIETQR" as const, status: "CONFIRMED" as const } };
+	vi.mocked(listStaffOrders).mockResolvedValue(page([qr]));
+	renderView();
+	await flush();
+	expect(screen.getByRole("button", { name: "Retry shipment" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Ship with GHN" })).toBeNull();
+});
+
+it("does not offer simulation without order:update", async () => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	useAuthStore.setState({ user: { ...user, permissions: ["order:read"] } });
+	renderView();
+	await flush();
+	expect(screen.queryByRole("button", { name: "Simulate payment" })).toBeNull();
+});
+
+it("surfaces simulation errors without claiming success", async () => {
+	vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR", "true");
+	vi.mocked(simulateStaffPayment).mockRejectedValue(new ApiError("Simulator unavailable", 503));
+	renderView();
+	await flush();
+	fireEvent.click(screen.getByRole("button", { name: "Simulate payment" }));
+	fireEvent.click(screen.getByRole("button", { name: "Yes, simulate" }));
+	await waitFor(() => expect(screen.getByText("Simulator unavailable")).toBeTruthy());
+	expect(screen.queryByText("Payment received, GHN shipment created")).toBeNull();
 });
 
 it("loads the PENDING queue by default", async () => {
@@ -267,7 +357,7 @@ it("confirms a VietQR payment and refreshes", async () => {
 	renderView();
 	await flush();
 
-	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Manual confirm" }));
 	fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
 	await flush();
 
@@ -283,7 +373,7 @@ it("confirms a cancelled VietQR payment and warns", async () => {
 	renderView();
 	await flush();
 
-	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Manual confirm" }));
 	fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
 	await flush();
 
@@ -321,7 +411,7 @@ it("hides confirm without order:update", async () => {
 	renderView();
 	await flush();
 
-	expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Manual confirm" })).toBeNull();
 });
 
 it("hides confirm for non-VietQR payments", async () => {
@@ -339,7 +429,7 @@ it("hides confirm for non-VietQR payments", async () => {
 	renderView();
 	await flush();
 
-	expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Manual confirm" })).toBeNull();
 });
 
 it("hides confirm for a settled VietQR payment", async () => {
@@ -357,7 +447,7 @@ it("hides confirm for a settled VietQR payment", async () => {
 	renderView();
 	await flush();
 
-	expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Manual confirm" })).toBeNull();
 });
 
 it("shows confirm for a FAILED VietQR payment with refund copy", async () => {
@@ -366,7 +456,7 @@ it("shows confirm for a FAILED VietQR payment with refund copy", async () => {
 	renderView();
 	await flush();
 
-	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Manual confirm" }));
 
 	expect(screen.getByText("This order was cancelled and the payment failed. Confirming records that the payment needs a refund.")).toBeTruthy();
 	expect(screen.queryByText("Verify the bank transfer first. Confirming also accepts the order.")).toBeNull();
@@ -412,7 +502,7 @@ it("confirm 403 shows the dedicated permission message", async () => {
 	renderView();
 	await flush();
 
-	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Manual confirm" }));
 	fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
 	await flush();
 	await flush();
@@ -434,7 +524,7 @@ it("steps back when the confirmed row empties the last page", async () => {
 	fireEvent.click(screen.getByTitle("2"));
 	await flush();
 
-	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Manual confirm" }));
 	fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
 	await flush();
 	await flush();
@@ -447,7 +537,7 @@ it.each([
 	{
 		label: "confirmed prepaid",
 		order: { ...confirmedOrder, payment: { ...confirmedOrder.payment!, method: "VIETQR" as const, status: "CONFIRMED" as const } },
-		allowed: true,
+		allowed: false,
 	},
 	{ label: "pending", order: { ...confirmedOrder, status: "PENDING" as const }, allowed: false },
 	{ label: "in transit", order: { ...confirmedOrder, status: "SHIPPING" as const }, allowed: false },

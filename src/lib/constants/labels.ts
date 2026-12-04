@@ -66,7 +66,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 	PENDING: "Pending",
-	CONFIRMED: "Confirmed",
+	CONFIRMED: "Paid",
 	FAILED: "Failed",
 	REFUNDED: "Refunded",
 	REFUND_REQUIRED: "Refund required",

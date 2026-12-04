@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import {
-	CheckCircleOutlined,
-	CloseCircleOutlined,
-} from "@ant-design/icons";
+import { CheckCircleOutlined } from "@ant-design/icons";
 import {
 	Alert,
 	App,
@@ -31,6 +28,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { isOptimizableImageUrl } from "@/lib/utils/image-src";
 import { ApiError } from "@/lib/api/client";
+import { isPaymentSimulatorEnabled } from "@/lib/env";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/constants/labels";
 import { getAuthErrorMessage } from "@/features/auth/api/auth.api";
 import { useNotificationStore } from "@/features/notifications/store";
@@ -51,6 +49,7 @@ import {
 	confirmStaffPayment,
 	listStaffOrders,
 	rejectRefund,
+	simulateStaffPayment,
 	updateStaffOrderStatus,
 } from "../api/staff-orders.api";
 import { ORDER_PERMISSIONS } from "../model/order-permissions";
@@ -170,6 +169,7 @@ export function StaffOrdersView() {
 	const [page, setPage] = useState(0);
 	const [reloadKey, setReloadKey] = useState(0);
 	const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
+	const simulating = useRef(false);
 	const [shippingOrder, setShippingOrder] = useState<Order | null>(null);
 	const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 	const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
@@ -281,6 +281,27 @@ export function StaffOrdersView() {
 				message.error(getAuthErrorMessage(error));
 			}
 		} finally {
+			setConfirmingOrderId(null);
+		}
+	}
+
+	async function simulatePayment(order: Order) {
+		if (simulating.current || confirmingOrderId !== null) return;
+		simulating.current = true;
+		setConfirmingOrderId(order.orderId);
+		try {
+			const result = await simulateStaffPayment(order.orderId);
+			switch (result.shipment) {
+				case "CREATED": message.success("Payment received, GHN shipment created"); break;
+				case "ALREADY_BOOKED": message.success("Payment received, shipment already booked"); break;
+				case "FAILED": message.warning("Payment received but shipment failed, use Retry shipment"); break;
+				case "SKIPPED": message.info(result.message); break;
+			}
+			setReloadKey((key) => key + 1);
+		} catch (error) {
+			message.error(getAuthErrorMessage(error));
+		} finally {
+			simulating.current = false;
 			setConfirmingOrderId(null);
 		}
 	}
@@ -496,7 +517,7 @@ export function StaffOrdersView() {
 								disabled={confirmingOrderId !== null}
 								onClick={() => setShippingOrder(order)}
 							>
-								Ship with GHN
+								{payment?.method === "VIETQR" ? "Retry shipment" : "Ship with GHN"}
 							</Button>
 						) : mayConfirm ? (
 							<Popconfirm
@@ -512,10 +533,24 @@ export function StaffOrdersView() {
 								disabled={busy}
 							>
 								<Button type="primary" size="small" loading={busy} disabled={busy}>
-									Confirm
+									Manual confirm
 								</Button>
 							</Popconfirm>
 						) : null}
+						{isPaymentSimulatorEnabled() && can(ORDER_PERMISSIONS.update) &&
+							order.status === "PENDING" && payment?.method === "VIETQR" &&
+							payment.status === "PENDING" && (
+								<Popconfirm
+									title="Simulate this payment?"
+									description="Simulated payment does not verify a real bank transfer."
+									okText="Yes, simulate"
+									cancelText="Cancel"
+									onConfirm={() => void simulatePayment(order)}
+									disabled={busy}
+								>
+									<Button size="small" loading={busy} disabled={busy}>Simulate payment</Button>
+								</Popconfirm>
+							)}
 					</Space>
 				);
 			},
@@ -653,7 +688,7 @@ export function StaffOrdersView() {
 	);
 }
 
-function OrderDetails({ order }: { order: Order }) {
+export function OrderDetails({ order }: { order: Order }) {
 	return (
 		<div className={styles.drawerBody}>
 			<Flex align="center" gap={10} wrap>
@@ -745,12 +780,6 @@ function OrderDetails({ order }: { order: Order }) {
 				</ul>
 			)}
 
-			{order.status === "PENDING" && (
-				<p className={styles.hint}>
-					<CloseCircleOutlined aria-hidden="true" /> Rejecting restores stock
-					and fails any pending payment.
-				</p>
-			)}
 		</div>
 	);
 }

@@ -151,6 +151,30 @@ it("refreshes order status after an inbox revision without a page reload", async
 	expect(listOrders).toHaveBeenCalledTimes(2);
 });
 
+it("polls customer order history while visible orders are active", async () => {
+	await mount();
+	vi.mocked(listOrders).mockResolvedValue({
+		...page(), content: [{ ...order, status: "SHIPPING" }],
+	});
+
+	await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+	await flush();
+
+	expect(screen.getAllByText("Shipped")).toHaveLength(2);
+});
+
+it("refreshes customer order history to show shipping after an inbox revision", async () => {
+	await mount();
+	vi.mocked(listOrders).mockResolvedValue({
+		...page(), content: [{ ...order, status: "SHIPPING" }],
+	});
+
+	await act(async () => { useNotificationStore.setState({ revision: 1 }); });
+	await flush();
+
+	expect(screen.getAllByText("Shipped")).toHaveLength(2);
+});
+
 it("renders server totals and requests the next zero-based page", async () => {
 	await mount();
 	expect(listOrders).toHaveBeenLastCalledWith({ page: 0, size: 10 });

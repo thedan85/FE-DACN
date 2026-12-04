@@ -48,6 +48,10 @@ const publicEnvSchema = z.object({
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
+export function isPaymentSimulatorEnabled(): boolean {
+	return process.env.NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR === "true";
+}
+
 export function getPublicEnv(): PublicEnv {
 	const result = publicEnvSchema.safeParse({
 		NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
