@@ -58,7 +58,7 @@ fabricated revision zero.
 
 Before the shapes: **the API on `localhost:8080` is local, the stores behind it are not.** PostgreSQL is a Supabase pooler in ap-southeast-2 and Redis is hosted, both shared with the whole team. That changes how this contract has to be used:
 
-- **A `DELETE` is permanent.** `DELETE /products/{id}` sets `status = DELETED` and the row survives with its slug still reserved. A throwaway probe product is still there tomorrow, and still holding its slug. Creating such products is fine **in an agent session** (the coursework database is re-seeded before submission), but never from CI/CD — see `docs/verification.md` § Never put live end-to-end tests in CI.
+- **A `DELETE` is archival.** `DELETE /products/{id}` sets `status = DELETED` and keeps the row, but rewrites its slug to a `deleted-<id>-…` tombstone so the public slug can be reused. Creating such products is fine **in an agent session** (the coursework database is re-seeded before submission), but never from CI/CD — see `docs/verification.md` § Never put live end-to-end tests in CI.
 - **The rate limits are team-wide.** The limiter runs in the shared Redis, so the login window is spent by everyone's sessions combined. A `429` is a stop sign: wait it out, never retry around it.
 - **Reads are slow.** A cold `GET /products` measured 5.5 s and a warm one ~830 ms over the cross-region hop, so a "fetch everything, then filter" loop is far more expensive than it looks and the `size` clamp caps it anyway.
 
@@ -156,6 +156,8 @@ Consequences the UI must respect:
 | Fact | Behaviour | Mark |
 |---|---|---|
 | Required fields | `name` (`@NotBlank`, ≤255) and `description` (`@NotBlank`); whitespace-only fails both | **[both]** |
+| Default variant | `price` (required, `@PositiveOrZero`) and optional `stock` (defaults to `0`) create one variant with `variantId`/`sku` `"PRD_<id>-default"` in the same transaction. Edit that variant later for a real SKU | **[source]** |
+| Category | If `categoryId` is sent it must be a leaf category (no children); a parent is `400`. Omit it to leave the product uncategorized | **[source]** |
 | Status | **`POST` persists the requested `status`** — one request is enough. An omitted status defaults to `ACTIVE` | **[both]** |
 | Response | The created `ProductResponse`, including the server-derived `slug` and `productId` | **[both]** |
 
@@ -167,7 +169,7 @@ workaround and is gone — do not reintroduce it.
 
 | Fact | Behaviour | Mark |
 |---|---|---|
-| `DELETE /products/{id}` | Sets `status = DELETED`; the row is never removed | **[both]** |
+| `DELETE /products/{id}` | Sets `status = DELETED` and rewrites the slug to a reusable tombstone; the row is never removed | **[both]** |
 | Slug stays reserved | Re-creating the same name yields `…-2`, because the unique index covers deleted rows | **[both]** |
 | Reachability | Readable only via `?status=DELETED`; invisible by slug | **[both]** |
 

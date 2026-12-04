@@ -110,6 +110,7 @@ it("creates with the requested status in a single POST", async () => {
 		name: "ZZ Probe",
 		description: "probe",
 		status: "DRAFT",
+		price: 15000,
 	});
 
 	expect(created.status).toBe("DRAFT");
@@ -119,6 +120,7 @@ it("creates with the requested status in a single POST", async () => {
 	expect(init.method).toBe("POST");
 	expect(new URL(String(url)).pathname).toBe("/api/v1/products");
 	expect(JSON.parse(String(init.body)).status).toBe("DRAFT");
+	expect(JSON.parse(String(init.body)).price).toBe(15000);
 });
 
 it("rejects a create response that does not match the contract", async () => {
@@ -126,7 +128,7 @@ it("rejects a create response that does not match the contract", async () => {
 	stubFetch(ok({ productId: "PRD_1" }));
 
 	await expect(
-		createProduct({ name: "x", description: "y", status: "DRAFT" }),
+		createProduct({ name: "x", description: "y", status: "DRAFT", price: 15000 }),
 	).rejects.toBeInstanceOf(ApiError);
 });
 

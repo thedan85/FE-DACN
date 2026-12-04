@@ -169,9 +169,9 @@ export async function putProduct(
 }
 
 /**
- * Deletes a product. The backend sets status `DELETED` and keeps the row, so
- * the product stays readable under `status=DELETED` and its slug stays
- * reserved (ADR-0002).
+ * Deletes a product. The backend sets status `DELETED` and keeps the row, but
+ * rewrites the slug to a tombstone so the old slug can be reused. The product
+ * stays readable under `status=DELETED` (ADR-0002).
  */
 export async function deleteProduct(productId: string): Promise<void> {
 	const payload = await apiFetch<unknown>(

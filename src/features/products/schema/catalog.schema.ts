@@ -234,6 +234,8 @@ export const ProductCreateRequestSchema = z.object({
 	categoryId: z.string().optional(),
 	slug: z.string().max(255).optional(),
 	status: ProductStatusSchema,
+	price: z.number().nonnegative(),
+	stock: z.number().int().nonnegative().optional(),
 });
 
 /**

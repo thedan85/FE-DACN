@@ -87,7 +87,7 @@ The backend's tracked config defaults to `localhost:5432`, which does not exist 
 
 **Every request pays a cross-region round trip.** Measured here: TCP connect to the Supabase pooler 320–475 ms, a cold `GET /products?size=20` **5.5 s**, the same call warm ~830 ms, against ~0 ms for loopback. Budget a browser check accordingly — a ten-page flow is 10–50 s of pure waiting, and it is the dominant cost, not process launch. Prefer a unit test over a page load whenever the question can be answered without a browser.
 
-**Writes are permanent and shared.** The database is shared demo data, and `DELETE` on a product is archival (`status = DELETED`; the row survives and its slug stays reserved forever).
+**Writes are permanent and shared.** The database is shared demo data. `DELETE` on a product is archival (`status = DELETED`; the row survives, while its slug is tombstoned and released for reuse).
 
 **Creating throwaway products is allowed for an agent session, and only for an agent session.** The coursework database is re-seeded from scratch before submission, so probing CRUD manually — creating a product, editing it, deleting it, checking the result — is expected and carries no cleanup obligation. That permission is scoped to a live, human-supervised session against the dev backend. It does **not** extend to CI/CD: an automated job must never write to this database, which is the first reason live E2E stays out of the pipeline (below). A probe row outlives the session that made it; an automated one would outlive the branch that made it.
 

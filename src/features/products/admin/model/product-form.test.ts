@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { Category } from "../../types";
 import {
 	categoryOptions,
+	productCategoryOptions,
 	toProductCreateInput,
 	validateProductForm,
 } from "./product-form";
@@ -35,11 +36,24 @@ const categories: Category[] = [
 		createdAt: "",
 		updatedAt: "",
 	},
+	{
+		categoryId: "plants",
+		name: "Plants",
+		slug: "plants",
+		parentCategoryId: null,
+		deleted: false,
+		createdAt: "",
+		updatedAt: "",
+	},
 ];
 
 it("accepts a name and description, the two fields the API requires", () => {
 	expect(
-		validateProductForm({ name: "Blue Dream Shrimp", description: "Hardy shrimp." }),
+		validateProductForm({
+			name: "Blue Dream Shrimp",
+			description: "Hardy shrimp.",
+			price: 15000,
+		}),
 	).toEqual({});
 });
 
@@ -74,6 +88,30 @@ it("rejects a slug the backend would answer 400 for", () => {
 	).toBeUndefined();
 });
 
+it("rejects a negative or non-finite default-variant price", () => {
+	expect(
+		validateProductForm({ name: "x", description: "y", price: -1 }).price,
+	).toBeDefined();
+	expect(
+		validateProductForm({ name: "x", description: "y", price: Number.NaN }).price,
+	).toBeDefined();
+	expect(
+		validateProductForm({ name: "x", description: "y", price: 0 }).price,
+	).toBeUndefined();
+});
+
+it("rejects a negative or fractional stock when one is given", () => {
+	expect(
+		validateProductForm({ name: "x", description: "y", price: 10000, stock: -1 }).stock,
+	).toBeDefined();
+	expect(
+		validateProductForm({ name: "x", description: "y", price: 10000, stock: 1.5 }).stock,
+	).toBeDefined();
+	expect(
+		validateProductForm({ name: "x", description: "y", price: 10000 }).stock,
+	).toBeUndefined();
+});
+
 it("builds the request body with an explicit status and no empty strings", () => {
 	// `status` is always sent: the backend persists what the request asks for but
 	// defaults an omitted status to ACTIVE, which would publish a draft-first
@@ -85,12 +123,15 @@ it("builds the request body with an explicit status and no empty strings", () =>
 		categoryId: "",
 		slug: "",
 		status: "DRAFT",
+		price: 15000,
 	});
 
 	expect(input).toEqual({
 		name: "Blue Dream Shrimp",
 		description: "Hardy shrimp.",
 		status: "DRAFT",
+		price: 15000,
+		stock: 0,
 	});
 	// An empty slug must be *absent*, not "": the backend derives one from the
 	// name when the field is null, but rejects an empty string as an invalid slug.
@@ -106,20 +147,38 @@ it("keeps a supplied slug and category", () => {
 		categoryId: "livestock",
 		slug: "blue-dream-shrimp",
 		status: "ACTIVE",
+		price: 15000,
+		stock: 7,
 	});
 
 	expect(input.categoryId).toBe("livestock");
 	expect(input.slug).toBe("blue-dream-shrimp");
 	expect(input.status).toBe("ACTIVE");
+	expect(input.price).toBe(15000);
+	expect(input.stock).toBe(7);
 });
 
-it("shows a category's full path so identical leaf names are distinguishable", () => {
-	// The catalog has 115 categories; two leaves can share a name under different
-	// parents, and a bare leaf name in a dropdown would be ambiguous.
-	const options = categoryOptions(categories);
+it("keeps all categories available to the category parent picker", () => {
+	expect(categoryOptions(categories).map((option) => option.value)).toEqual([
+		"livestock",
+		"freshwater-fish",
+		"plants",
+	]);
+});
+
+it("offers only leaf categories and keeps root leaves selectable", () => {
+	const options = productCategoryOptions(categories);
 
 	expect(options).toEqual([
-		{ value: "livestock", label: "Livestock" },
 		{ value: "freshwater-fish", label: "Livestock / Freshwater fish" },
+		{ value: "plants", label: "Plants" },
+	]);
+});
+
+it("shows an existing non-leaf category as disabled during edit", () => {
+	expect(productCategoryOptions(categories, "livestock")).toEqual([
+		{ value: "freshwater-fish", label: "Livestock / Freshwater fish" },
+		{ value: "plants", label: "Plants" },
+		{ value: "livestock", label: "Livestock", disabled: true },
 	]);
 });

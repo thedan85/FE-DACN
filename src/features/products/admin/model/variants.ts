@@ -55,7 +55,7 @@ export interface VariantRow {
  * Projects the detail aggregate's variants into editor rows.
  *
  * The order is the backend's own, deliberately: `ProductService.getDetail`
- * sorts the `{slug}-default` variant first so the storefront's picker opens on
+ * sorts the default variant first so the storefront's picker opens on
  * it, and the editor keeps that meaning — the first row *is* the default
  * variant. Re-sorting by SKU or price would silently change which one that is.
  */

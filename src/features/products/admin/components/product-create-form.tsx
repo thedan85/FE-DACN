@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, App, Button, Form, Result, Typography } from "antd";
+import { Alert, App, Button, Card, Form, InputNumber, Result, Typography } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 
 import { ApiError } from "@/lib/api/client";
@@ -17,6 +17,7 @@ import {
 	type ProductFormValues,
 } from "../model/product-form";
 import type { EditableProductStatus } from "../model/product-status";
+import { validateVariantPrice, validateVariantStock } from "../model/variants";
 import { useCatalogPermissions } from "../use-catalog-permissions";
 import { AdminCatalogTheme } from "./admin-catalog-theme";
 import { ProductEditorTheme } from "./product-editor-theme";
@@ -26,6 +27,7 @@ import {
 } from "./product-form-sections";
 import { ProductSaveBar } from "./product-save-bar";
 import styles from "./product-form-page.module.css";
+import sectionStyles from "./product-form-sections.module.css";
 
 const { Title, Text } = Typography;
 
@@ -187,12 +189,66 @@ export function ProductCreateForm() {
 						form={form}
 						layout="vertical"
 						requiredMark
+						initialValues={{ stock: 0 }}
 						scrollToFirstError={{ focus: true }}
 						onFinish={(values) => void handleFinish(values)}
 					>
 						<div className={styles.columns}>
 							<div className={styles.mainColumn}>
 								<ProductInformationCard disabled={saving} />
+
+								{/* The backend creates one default variant in the same
+								    transaction; its price and stock come from here. */}
+								<Card title="Default variant" className={sectionStyles.formCard}>
+									<Form.Item
+										name="price"
+										label="Price (VND)"
+										required
+										rules={[
+											{
+												validator: async (_, value: number | null) => {
+													const error = validateVariantPrice(value ?? Number.NaN);
+
+													if (error) {
+														throw new Error(error);
+													}
+												},
+											},
+										]}
+									>
+										<InputNumber
+											min={0}
+											precision={0}
+											style={{ width: "100%" }}
+											placeholder="e.g. 15000"
+											disabled={saving}
+										/>
+									</Form.Item>
+
+									<Form.Item
+										name="stock"
+										label="Stock"
+										rules={[
+											{
+												validator: async (_, value: number | null) => {
+													const error = validateVariantStock(value ?? 0);
+
+													if (error) {
+														throw new Error(error);
+													}
+												},
+											},
+										]}
+									>
+										<InputNumber
+											min={0}
+											precision={0}
+											style={{ width: "100%" }}
+											placeholder="0"
+											disabled={saving}
+										/>
+									</Form.Item>
+								</Card>
 							</div>
 
 							<ProductSettingsColumn

@@ -477,6 +477,7 @@ export function ProductEditForm({ detail }: ProductEditFormProps) {
 								markEdited();
 							}}
 							categories={categories}
+							currentCategoryId={product.categoryId ?? undefined}
 							categoriesLoading={categoriesLoading}
 							categoriesFailed={categoriesFailed}
 							storefrontSlug={product.slug}

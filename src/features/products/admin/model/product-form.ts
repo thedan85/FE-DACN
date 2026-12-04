@@ -3,6 +3,7 @@ import type { Category } from "../../types";
 import type { ProductCreateInput } from "../../types";
 import type { EditableProductStatus } from "./product-status";
 import { validateSlug } from "./slug";
+import { validateVariantPrice, validateVariantStock } from "./variants";
 
 /**
  * The create form's values and the rules that turn them into a request.
@@ -26,10 +27,16 @@ export type ProductFormValues = {
 	 * action, never a value this form can send (ADR-0002).
 	 */
 	status: EditableProductStatus;
+	/**
+	 * Default-variant fields, collected on create only; the edit form shares
+	 * this type and leaves them unset.
+	 */
+	price?: number;
+	stock?: number;
 };
 
 export type ProductFormErrors = Partial<
-	Record<"name" | "description" | "slug", string>
+	Record<"name" | "description" | "slug" | "price" | "stock", string>
 >;
 
 /**
@@ -62,6 +69,20 @@ export function validateProductForm(
 		errors.slug = slugError;
 	}
 
+	const priceError = validateVariantPrice(values.price ?? Number.NaN);
+
+	if (priceError !== undefined) {
+		errors.price = priceError;
+	}
+
+	if (values.stock !== undefined) {
+		const stockError = validateVariantStock(values.stock);
+
+		if (stockError !== undefined) {
+			errors.stock = stockError;
+		}
+	}
+
 	return errors;
 }
 
@@ -85,6 +106,8 @@ export function toProductCreateInput(
 		name: values.name.trim(),
 		description: values.description.trim(),
 		status: values.status,
+		price: values.price ?? 0,
+		stock: values.stock ?? 0,
 	};
 
 	const detailDescription = values.detailDescription?.trim();
@@ -107,19 +130,46 @@ export function toProductCreateInput(
 }
 
 /**
- * Category select options, labelled with the full path.
- *
- * A leaf name alone is ambiguous in a 115-category catalog — several leaves
- * share a name under different parents — so each label reads
- * `Livestock / Freshwater fish`.
+ * Category options labelled with their full path. Parent pickers use every category.
  */
-export function categoryOptions(
-	categories: Category[],
-): { value: string; label: string }[] {
-	return categories.map((category) => ({
+function toCategoryOption(categories: Category[], category: Category) {
+	return {
 		value: category.categoryId,
 		label: getAncestorChain(categories, category.categoryId)
 			.map((ancestor) => ancestor.name)
 			.join(" / "),
-	}));
+	};
+}
+
+export function categoryOptions(
+	categories: Category[],
+): { value: string; label: string }[] {
+	return categories.map((category) => toCategoryOption(categories, category));
+}
+
+export function productCategoryOptions(
+	categories: Category[],
+	currentCategoryId?: string,
+): { value: string; label: string; disabled?: boolean }[] {
+	const parentIds = new Set(
+		categories
+			.map((category) => category.parentCategoryId)
+			.filter((parentId): parentId is string => parentId !== null),
+	);
+	const options: { value: string; label: string; disabled?: boolean }[] =
+		categories
+			.filter((category) => !parentIds.has(category.categoryId))
+			.map((category) => toCategoryOption(categories, category));
+	const currentCategory = categories.find(
+		(category) => category.categoryId === currentCategoryId,
+	);
+
+	if (currentCategory && parentIds.has(currentCategory.categoryId)) {
+		options.push({
+			...toCategoryOption(categories, currentCategory),
+			disabled: true,
+		});
+	}
+
+	return options;
 }

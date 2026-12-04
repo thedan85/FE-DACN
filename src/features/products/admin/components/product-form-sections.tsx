@@ -6,7 +6,7 @@ import { ExportOutlined } from "@ant-design/icons";
 
 import type { Category } from "@/features/products/types";
 
-import { categoryOptions, validateProductForm } from "../model/product-form";
+import { productCategoryOptions, validateProductForm } from "../model/product-form";
 import type { ProductFormValues } from "../model/product-form";
 import {
 	EDITABLE_PRODUCT_STATUSES,
@@ -131,6 +131,7 @@ type SettingsColumnProps = SectionProps & {
 	status: EditableProductStatus;
 	onStatusChange: (status: EditableProductStatus) => void;
 	categories: Category[];
+	currentCategoryId?: string;
 	categoriesLoading: boolean;
 	categoriesFailed: boolean;
 	/**
@@ -155,6 +156,7 @@ export function ProductSettingsColumn({
 	status,
 	onStatusChange,
 	categories,
+	currentCategoryId,
 	categoriesLoading,
 	categoriesFailed,
 	storefrontSlug,
@@ -210,7 +212,7 @@ export function ProductSettingsColumn({
 								: "Choose a category"
 						}
 						disabled={disabled || categoriesFailed}
-						options={categoryOptions(categories)}
+						options={productCategoryOptions(categories, currentCategoryId)}
 						loading={categoriesLoading}
 					/>
 				</Form.Item>

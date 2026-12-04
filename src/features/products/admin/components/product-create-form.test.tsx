@@ -103,6 +103,9 @@ it("productForm_rendersRefinedSectionsAndDerivesSlug", async () => {
 	await flush();
 
 	expect(screen.getByText("Product information")).toBeTruthy();
+	expect(screen.getByText("Default variant")).toBeTruthy();
+	expect(screen.getByText("Price (VND)")).toBeTruthy();
+	expect((screen.getByLabelText(/Stock/i) as HTMLInputElement).value).toBe("0");
 	expect(screen.getByText("Organization")).toBeTruthy();
 	expect(screen.getByText("New product · Not saved")).toBeTruthy();
 	expect(screen.getByRole("link", { name: "Discard" })).toBeTruthy();

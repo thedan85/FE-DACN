@@ -54,7 +54,7 @@ export function buildProductRow(
 		thumbnail: product.thumbnail,
 		categoryName: product.categoryName,
 		// `variants[0]` is the default variant: `ProductService.getDetail` sorts
-		// the `{slug}-default` form first so the storefront's picker shows it.
+		// the default variant first so the storefront's picker shows it.
 		firstVariantSku: variants?.[0]?.sku ?? null,
 		variantCount: variants?.length ?? null,
 		// There is no product-level price on the backend; min/max are derived from

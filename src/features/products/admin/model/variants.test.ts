@@ -64,7 +64,7 @@ const penguinTetra = [
 const penguinTetraRows = toVariantRows(penguinTetra);
 
 it("keeps the backend's order, so the default variant stays first", () => {
-	// `ProductService.getDetail` sorts the `{slug}-default` variant first; the
+	// `ProductService.getDetail` sorts the default variant first; the
 	// editor must not re-sort, or the first row stops being the default one.
 	const rows = toVariantRows(penguinTetra);
 
