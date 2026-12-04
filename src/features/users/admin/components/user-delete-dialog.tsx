@@ -60,7 +60,7 @@ export function UserDeleteDialog({
 			onDeleted(target);
 			onClose();
 		} catch (caught) {
-			const failure = handleFailure(
+			const failure = await handleFailure(
 				caught,
 				"We couldn't delete this user. Try again.",
 			);

@@ -33,8 +33,10 @@ export function RolesListing() {
 	useEffect(() => {
 		if (!canRead) return;
 		let active = true;
-		listRoles().then((roles) => { if (active) setState({ status: "ready", roles }); }).catch((caught: unknown) => {
-			if (active) setState({ status: "error", message: handleFailure(caught, "We couldn't load roles. Try again.").message });
+		listRoles().then((roles) => { if (active) setState({ status: "ready", roles }); }).catch(async (caught: unknown) => {
+			if (!active) return;
+			const failure = await handleFailure(caught, "We couldn't load roles. Try again.");
+			if (active) setState({ status: "error", message: failure.message });
 		});
 		return () => { active = false; };
 	}, [canRead, reload, handleFailure]);

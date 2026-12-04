@@ -32,9 +32,10 @@ export function UserEditScreen({ userId }: { userId: string }) {
 		let active = true;
 		getAdminUser(userId).then((user) => {
 			if (active) setState({ status: "ready", user, requestedUserId: userId });
-		}).catch((caught: unknown) => {
+		}).catch(async (caught: unknown) => {
 			if (!active) return;
-			const failure = handleFailure(caught, "We couldn't load this user. Try again.");
+			const failure = await handleFailure(caught, "We couldn't load this user. Try again.");
+			if (!active) return;
 			if (failure.kind === "not-found") setState({ status: "not-found" });
 			else if (failure.kind === "forbidden") setState({ status: "forbidden" });
 			else setState({ status: "error", message: failure.message });

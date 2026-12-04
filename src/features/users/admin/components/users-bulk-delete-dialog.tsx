@@ -63,7 +63,7 @@ export function UsersBulkDeleteDialog({
 					continue;
 				}
 
-				const failure = handleFailure(
+				const failure = await handleFailure(
 					caught,
 					"We couldn't delete this user. Try again.",
 				);

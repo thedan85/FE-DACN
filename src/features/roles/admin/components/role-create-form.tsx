@@ -44,7 +44,7 @@ function ConnectedRoleCreateForm() {
 				form.setFields(failure.fields);
 				setError(failure.alert);
 			} else {
-				const failure = handleFailure(caught, "We couldn't create this role. Try again.");
+				const failure = await handleFailure(caught, "We couldn't create this role. Try again.");
 				if (failure.kind !== "session-expired") setError(failure.message);
 			}
 		} finally {

@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "antd";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
+import { clearSession, setAccessToken } from "@/features/auth/session";
 import type { MeData } from "@/features/auth/types";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -24,6 +25,8 @@ const router = vi.hoisted(() => ({
 	searchParams: new URLSearchParams(),
 	pathname: "/admin/users",
 }));
+const revalidate = vi.fn();
+let originalRevalidate: () => Promise<void>;
 
 vi.mock("next/navigation", () => ({
 	useRouter: () => router,
@@ -118,6 +121,9 @@ beforeEach(() => {
 	router.replace.mockReset();
 	router.pathname = "/admin/users";
 	router.searchParams = new URLSearchParams();
+	originalRevalidate = useAuthStore.getState().revalidate;
+	revalidate.mockReset().mockResolvedValue(undefined);
+	useAuthStore.setState({ revalidate });
 	vi.mocked(listAdminUsers).mockReset().mockResolvedValue(page());
 	vi.mocked(deleteAdminUser).mockReset().mockResolvedValue();
 	vi.mocked(setAdminUserStatus)
@@ -164,7 +170,8 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
-	useAuthStore.setState({ user: null, status: "loading" });
+	clearSession();
+	useAuthStore.setState({ user: null, status: "loading", revalidate: originalRevalidate });
 });
 
 it("renders the first page of users with the API's zero-based page", async () => {
@@ -253,16 +260,56 @@ it("shows the server's message when the list request fails", async () => {
 	expect(screen.getByText("Try again")).toBeTruthy();
 });
 
-it("ends the session and redirects on a 401", async () => {
+it("refreshes the session and keeps the page on a 401", async () => {
 	signIn(["user:read"]);
+	revalidate.mockImplementation(async () => {
+		setAccessToken("fresh-token");
+	});
 	vi.mocked(listAdminUsers).mockRejectedValue(
 		new ApiError("Unauthorized", 401),
 	);
 
 	await mount();
 
-	expect(router.replace).toHaveBeenCalledWith("/admin/login");
-	expect(screen.getAllByText("Your session has ended").length).toBeGreaterThan(0);
+	expect(revalidate).toHaveBeenCalledTimes(1);
+	expect(router.replace).not.toHaveBeenCalledWith("/admin/login");
+
+	const errorTitle = await screen.findByText("We couldn't load user accounts");
+	const errorPanel = errorTitle.closest(".ant-result");
+	expect(errorPanel).not.toBeNull();
+	expect(
+		within(errorPanel as HTMLElement).getByText(
+			"Your session was refreshed. Please try again.",
+		),
+	).toBeTruthy();
+	expect(
+		screen.getAllByText("Your session was refreshed. Please try again.")
+			.length,
+	).toBeGreaterThanOrEqual(2);
+	expect(screen.queryByText("Your session has ended")).toBeNull();
+});
+
+it("redirects to login when a 401 cannot be refreshed", async () => {
+	signIn(["user:read"]);
+	revalidate.mockImplementation(async () => {
+		clearSession();
+		useAuthStore.setState({ user: null, status: "anonymous" });
+	});
+	vi.mocked(listAdminUsers).mockRejectedValue(
+		new ApiError("Unauthorized", 401),
+	);
+
+	await mount();
+
+	await waitFor(() =>
+		expect(router.replace).toHaveBeenCalledWith("/admin/login"),
+	);
+	expect(revalidate).toHaveBeenCalledTimes(1);
+	expect(
+		screen.queryByText("Your session was refreshed. Please try again."),
+	).toBeNull();
+	expect(screen.queryByText("Alice User")).toBeNull();
+	expect(screen.queryByText(/Showing/)).toBeNull();
 });
 
 it("shows the empty state when the query matches nothing", async () => {

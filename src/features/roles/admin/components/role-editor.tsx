@@ -71,7 +71,7 @@ export function RoleEditor({ initialRole, initialPermissions, onNotFound }: Role
 				router.replace("/admin/dashboard");
 			}
 		} catch (caught) {
-			const failure = handleFailure(caught, "We couldn't refresh your access. Reload before making more changes.");
+			const failure = await handleFailure(caught, "We couldn't refresh your access. Reload before making more changes.");
 			if (failure.kind !== "session-expired") setAuthRefreshError(`The role was saved, but your access could not be refreshed. ${failure.message}`);
 		}
 	}
@@ -128,12 +128,12 @@ export function RoleEditor({ initialRole, initialPermissions, onNotFound }: Role
 					setSelected((current) => current.filter((id) => availableIds.has(id)));
 					message.info("The permission list changed. Review your selection and try again.");
 				} catch (refreshError) {
-					const failure = handleFailure(refreshError, "We couldn't refresh permissions. Reload and try again.");
+					const failure = await handleFailure(refreshError, "We couldn't refresh permissions. Reload and try again.");
 					sessionEnded = failure.kind === "session-expired";
 					if (failure.kind !== "session-expired") notification.error({ title: "Could not refresh permissions", description: failure.message });
 				}
 			} else {
-				const failure = handleFailure(caught, "We couldn't save this role. Try again.");
+				const failure = await handleFailure(caught, "We couldn't save this role. Try again.");
 				if (failure.kind === "session-expired") { sessionEnded = true; return; }
 				if (failure.kind === "not-found") { onNotFound(); return; }
 				if (stage === "information" && caught instanceof ApiError && caught.status === 400) {

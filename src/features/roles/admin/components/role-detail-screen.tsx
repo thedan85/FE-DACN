@@ -26,9 +26,10 @@ export function RoleDetailScreen({ roleId }: { roleId: string }) {
 		let active = true;
 		Promise.all([getRole(roleId), listPermissions()]).then(([role, permissions]) => {
 			if (active) setState({ status: "ready", role, permissions, roleId });
-		}).catch((caught: unknown) => {
+		}).catch(async (caught: unknown) => {
 			if (!active) return;
-			const failure = handleFailure(caught, "We couldn't load this role. Try again.");
+			const failure = await handleFailure(caught, "We couldn't load this role. Try again.");
+			if (!active) return;
 			if (failure.kind === "not-found") setState({ status: "not-found" });
 			else if (failure.kind === "forbidden") setState({ status: "forbidden" });
 			else setState({ status: "error", message: failure.message });

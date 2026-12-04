@@ -58,9 +58,10 @@ export function useAdminRoles(): AdminRolesState {
 					usingFallback: false,
 				});
 			})
-			.catch((caught: unknown) => {
+			.catch(async (caught: unknown) => {
 				if (!active) return;
-				const failure = handleFailure(caught, "We couldn't load roles. Try again.");
+				const failure = await handleFailure(caught, "We couldn't load roles. Try again.");
+				if (!active) return;
 				// parseOrThrow uses 500 for a malformed JSON contract; apiFetch
 				// retains the successful HTTP status for a non-JSON response.
 				const contractError = caught instanceof ApiError && (

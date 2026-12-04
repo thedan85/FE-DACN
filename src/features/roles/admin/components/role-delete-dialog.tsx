@@ -30,7 +30,7 @@ export function RoleDeleteDialog({ role, onClose, onDeleted }: RoleDeleteDialogP
 			onDeleted();
 			onClose();
 		} catch (caught) {
-			const failure = handleFailure(caught, "We couldn't delete this role. Try again.");
+			const failure = await handleFailure(caught, "We couldn't delete this role. Try again.");
 			if (failure.kind !== "session-expired") notification.error({ title: "Could not delete role", description: failure.message });
 			if (caught instanceof ApiError && caught.status === 404) { onDeleted(); onClose(); }
 		} finally {

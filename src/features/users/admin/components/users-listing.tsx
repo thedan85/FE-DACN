@@ -186,15 +186,18 @@ export function UsersListing({ staff = false }: UsersListingProps = {}) {
 					setState({ status: "ready", page, requestKey });
 				}
 			})
-			.catch((caught: unknown) => {
+			.catch(async (caught: unknown) => {
 				if (!active) {
 					return;
 				}
 
-				const failure = handleFailure(
+				const failure = await handleFailure(
 					caught,
 					"We couldn't load user accounts. Try again.",
 				);
+				if (!active) {
+					return;
+				}
 
 				setState({
 					status: "error",
@@ -428,7 +431,7 @@ export function UsersListing({ staff = false }: UsersListingProps = {}) {
 				await setAdminUserStatus(target.userId, "LOCKED");
 				locked += 1;
 			} catch (caught) {
-				const failure = handleFailure(
+				const failure = await handleFailure(
 					caught,
 					"We couldn't lock this user. Try again.",
 				);

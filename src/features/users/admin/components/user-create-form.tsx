@@ -178,7 +178,7 @@ export function UserCreateForm() {
 				return;
 			}
 
-			const failure = handleFailure(
+			const failure = await handleFailure(
 				caught,
 				"We couldn't create this user. Try again.",
 			);

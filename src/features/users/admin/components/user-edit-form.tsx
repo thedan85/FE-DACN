@@ -155,7 +155,7 @@ export function UserEditForm({ initialUser }: UserEditFormProps) {
 			});
 			router.push(detailHref);
 		} catch (caught) {
-			const failure = handleFailure(
+			const failure = await handleFailure(
 				caught,
 				"We couldn't update this user. Try again.",
 			);

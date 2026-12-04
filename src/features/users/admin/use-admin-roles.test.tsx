@@ -20,14 +20,23 @@ const actor: MeData = {
 };
 const role = { roleId: "custom", code: "support", name: "Support", description: null, system: false };
 const wrapper = ({ children }: { children: ReactNode }) => <App>{children}</App>;
+const revalidate = vi.fn();
+let originalRevalidate: () => Promise<void>;
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	originalRevalidate = useAuthStore.getState().revalidate;
+	revalidate.mockReset().mockResolvedValue(undefined);
+	useAuthStore.setState({ revalidate });
 	vi.mocked(listAdminRoles).mockResolvedValue([role]);
 	useAuthStore.setState({ user: actor, status: "authenticated" });
 	setAccessToken("test-token");
 });
-afterEach(() => { cleanup(); clearSession(); useAuthStore.setState({ user: null, status: "anonymous" }); });
+afterEach(() => {
+	cleanup();
+	clearSession();
+	useAuthStore.setState({ user: null, status: "anonymous", revalidate: originalRevalidate });
+});
 
 it("does not request roles without role:read and supplies the static options", () => {
 	useAuthStore.setState({ user: { ...actor, permissions: ["user:create"] } });
@@ -46,13 +55,32 @@ it("loads the returned roles when role:read is granted", async () => {
 	expect(result.current.usingFallback).toBe(false);
 });
 
-it("clears the session and redirects on 401 instead of offering fallback roles", async () => {
+it("keeps the session on a 401 that revalidates instead of using fallback roles", async () => {
+	vi.mocked(listAdminRoles).mockRejectedValue(new ApiError("Unauthorized", 401));
+	const { result } = renderHook(useAdminRoles, { wrapper });
+	await waitFor(() => expect(result.current.loading).toBe(false));
+	expect(revalidate).toHaveBeenCalledTimes(1);
+	expect(router.replace).not.toHaveBeenCalled();
+	expect(useAuthStore.getState().user).toEqual(actor);
+	expect(getAccessToken()).toBe("test-token");
+	expect(await screen.findByText("Your session was refreshed. Please try again.")).toBeTruthy();
+	expect(result.current.roles).toEqual([]);
+	expect(result.current.usingFallback).toBe(false);
+});
+
+it("redirects on a 401 that cannot revalidate instead of offering fallback roles", async () => {
+	revalidate.mockImplementation(async () => {
+		clearSession();
+		useAuthStore.setState({ user: null, status: "anonymous" });
+	});
 	vi.mocked(listAdminRoles).mockRejectedValue(new ApiError("Unauthorized", 401));
 	const { result } = renderHook(useAdminRoles, { wrapper });
 	await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin/login"));
+	expect(revalidate).toHaveBeenCalledTimes(1);
 	expect(useAuthStore.getState()).toMatchObject({ user: null, status: "anonymous" });
 	expect(getAccessToken()).toBeNull();
-	expect(await screen.findByText("Your session has ended")).toBeTruthy();
+	expect(screen.queryByText("Your session has ended")).toBeNull();
+	await waitFor(() => expect(result.current.loading).toBe(false));
 	expect(result.current.roles).toEqual([]);
 	expect(result.current.usingFallback).toBe(false);
 });

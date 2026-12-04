@@ -91,15 +91,18 @@ export function UserDetailScreen({ userId }: UserDetailScreenProps) {
 					setState({ status: "ready", user });
 				}
 			})
-			.catch((caught: unknown) => {
+			.catch(async (caught: unknown) => {
 				if (!active) {
 					return;
 				}
 
-				const failure = handleFailure(
+				const failure = await handleFailure(
 					caught,
 					"We couldn't load this user. Try again.",
 				);
+				if (!active) {
+					return;
+				}
 
 				if (failure.kind === "not-found") {
 					setState({ status: "not-found" });
